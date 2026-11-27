@@ -30,3 +30,4 @@ export function Badge({ children, variant = 'neutral', className = '', size = 'm
     </span>
   );
 }
+

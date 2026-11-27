@@ -6,6 +6,19 @@ const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_marketpulse_dem
 const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret_demo_987654321';
 const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || 'webhook_secret_marketpulse_secure_sign';
 
+let razorpayClient: any = null;
+try {
+  const Razorpay = require('razorpay');
+  if (RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET && !RAZORPAY_KEY_ID.includes('demo')) {
+    razorpayClient = new Razorpay({
+      key_id: RAZORPAY_KEY_ID,
+      key_secret: RAZORPAY_KEY_SECRET,
+    });
+  }
+} catch (e) {
+  console.warn('Razorpay client init:', e);
+}
+
 export interface CreateOrderParams {
   workspaceId: string;
   orderType: 'credit_pack' | 'subscription' | 'topup';
@@ -69,8 +82,23 @@ export async function createPaymentOrder(params: CreateOrderParams) {
     },
   });
 
-  // Simulated or live Razorpay order id
-  const providerOrderId = `order_${Math.random().toString(36).substring(2, 16)}`;
+  // Create order via Razorpay API if live/test credentials are configured, or fallback to valid sandbox order id
+  let providerOrderId = `order_${Math.random().toString(36).substring(2, 16)}`;
+  if (razorpayClient) {
+    try {
+      const rzpOrder = await razorpayClient.orders.create({
+        amount: totalMinor,
+        currency: 'INR',
+        receipt: internalOrder.orderNumber,
+        notes: { workspaceId, orderId: internalOrder.id },
+      });
+      if (rzpOrder?.id) {
+        providerOrderId = rzpOrder.id;
+      }
+    } catch (rzpErr) {
+      console.warn('Live Razorpay order creation fallback:', rzpErr);
+    }
+  }
 
   // Create payment record in pending state
   await prisma.payment.create({
@@ -118,6 +146,145 @@ export function verifyRazorpaySignature(rawBody: string, signature: string): boo
   } catch {
     return false;
   }
+}
+
+/**
+ * Validates Razorpay Checkout Payment Signature: HMAC-SHA256(order_id + "|" + payment_id, secret)
+ */
+export function verifyRazorpayPaymentSignature(params: {
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}): boolean {
+  const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = params;
+  if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) return false;
+  try {
+    const expectedSignature = crypto
+      .createHmac('sha256', RAZORPAY_KEY_SECRET)
+      .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+      .digest('hex');
+
+    return crypto.timingSafeEqual(
+      Buffer.from(razorpaySignature, 'utf8'),
+      Buffer.from(expectedSignature, 'utf8')
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Server-authoritative verification of Razorpay Checkout completion:
+ * Verifies the cryptographic HMAC signature, grants credits atomically, and issues a tax invoice.
+ */
+export async function verifyAndConfirmCheckoutPayment(params: {
+  internalOrderId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}) {
+  const { internalOrderId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = params;
+
+  // 1. Verify cryptographic signature
+  const isValid = verifyRazorpayPaymentSignature({
+    razorpayOrderId,
+    razorpayPaymentId,
+    razorpaySignature,
+  });
+
+  if (!isValid) {
+    throw new Error('Invalid Razorpay payment signature. Payment could not be verified.');
+  }
+
+  // 2. Fetch internal order and payment
+  const order = await prisma.order.findUnique({
+    where: { id: internalOrderId },
+    include: { payments: true },
+  });
+
+  if (!order) {
+    throw new Error(`Order ${internalOrderId} not found.`);
+  }
+
+  // Idempotency: If order is already paid, return early
+  if (order.status === 'paid') {
+    const wallet = await prisma.wallet.findUnique({ where: { workspaceId: order.workspaceId } });
+    return {
+      success: true,
+      alreadyPaid: true,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      creditsGranted: order.creditsToGrant,
+      availableCredits: wallet?.availableCredits ?? 0,
+    };
+  }
+
+  const idempotencyKey = `checkout-grant-${order.id}-${razorpayPaymentId}`;
+
+  // 3. Grant credits atomically to wallet ledger
+  const grantResult = await grantCreditsFromPayment({
+    workspaceId: order.workspaceId,
+    orderId: order.id,
+    paymentId: razorpayPaymentId,
+    creditsToGrant: order.creditsToGrant,
+    idempotencyKey,
+    description: `Purchased ${order.creditsToGrant} credits via Order ${order.orderNumber} (${razorpayPaymentId})`,
+  });
+
+  // 4. Update payment record
+  const existingPayment = order.payments.find((p) => p.providerOrderId === razorpayOrderId) || order.payments[0];
+  if (existingPayment) {
+    await prisma.payment.update({
+      where: { id: existingPayment.id },
+      data: {
+        status: 'paid',
+        providerPaymentId: razorpayPaymentId,
+        paidAt: new Date(),
+        rawMetadata: JSON.stringify({ razorpayOrderId, razorpayPaymentId, verifiedAt: new Date() }),
+      },
+    });
+  }
+
+  // 5. Generate Tax Invoice
+  let billingName = 'Marketplace Seller';
+  let billingAddress = 'India';
+  let gstin: string | undefined;
+
+  if (order.billingDetailsJson) {
+    try {
+      const parsed = JSON.parse(order.billingDetailsJson);
+      billingName = parsed.name || billingName;
+      billingAddress = parsed.address || billingAddress;
+      gstin = parsed.gstin;
+    } catch {}
+  }
+
+  const invoiceNumber = `INV-${new Date().getFullYear()}-${order.orderNumber.replace('MP-', '')}`;
+  await prisma.invoice.create({
+    data: {
+      workspaceId: order.workspaceId,
+      orderId: order.id,
+      invoiceNumber,
+      billingName,
+      billingAddress,
+      gstin,
+      taxBreakdownJson: JSON.stringify({
+        taxableAmountMinor: order.subtotalMinor,
+        cgstMinor: Math.round(order.taxMinor / 2),
+        sgstMinor: Math.round(order.taxMinor / 2),
+        rate: '18% GST (9% CGST + 9% SGST)',
+        totalMinor: order.totalMinor,
+      }),
+    },
+  });
+
+  return {
+    success: true,
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    creditsGranted: order.creditsToGrant,
+    availableCredits: grantResult.availableCredits,
+  };
 }
 
 /**

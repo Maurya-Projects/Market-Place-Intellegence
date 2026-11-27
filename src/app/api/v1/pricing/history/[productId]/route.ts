@@ -76,3 +76,4 @@ export async function GET(
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });
   }
 }
+

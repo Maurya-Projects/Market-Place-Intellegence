@@ -27,3 +27,4 @@ export async function GET(
     meta: { requestId: crypto.randomUUID() },
   });
 }
+

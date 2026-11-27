@@ -9,9 +9,12 @@ import {
 } from '../src/lib/billing/wallet.js';
 import {
   verifyRazorpaySignature,
+  verifyRazorpayPaymentSignature,
+  verifyAndConfirmCheckoutPayment,
   generateSandboxWebhookPayload,
   processVerifiedPaymentWebhook,
 } from '../src/lib/payments/razorpay.js';
+import crypto from 'crypto';
 import { calculateScrapeQuote } from '../src/lib/quotes/quote-engine.js';
 import { defaultScraperProvider } from '../src/lib/scraper/adapter.js';
 
@@ -192,4 +195,62 @@ test('MarketPulse AI Financial & Core Architecture Test Suite', async (t) => {
     // Valid Flipkart
     assert.strictEqual(defaultScraperProvider.validateTarget({ marketplace: 'FLIPKART', identifier: 'SMWGR8F9PZ10QW8R', pincode: '110001' }).valid, true);
   });
+
+  await t.test('7. Razorpay Checkout Signature Verification & Credit Confirmation', async () => {
+    const order = await prisma.order.create({
+      data: {
+        workspaceId: workspace.id,
+        orderNumber: `CHECKOUT-ORD-${Date.now()}`,
+        orderType: 'credit_pack',
+        status: 'pending_payment',
+        subtotalMinor: 79900,
+        taxMinor: 14382,
+        totalMinor: 94282,
+        creditsToGrant: 500,
+        idempotencyKey: `idemp-chk-${Date.now()}`,
+      },
+    });
+
+    const razorpayOrderId = `order_rzp_${Date.now()}`;
+    const razorpayPaymentId = `pay_rzp_${Date.now()}`;
+    const secret = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret_demo_987654321';
+
+    const validSignature = crypto
+      .createHmac('sha256', secret)
+      .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+      .digest('hex');
+
+    // Signature verification function test
+    assert.strictEqual(
+      verifyRazorpayPaymentSignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature: validSignature }),
+      true,
+      'Valid payment signature must verify'
+    );
+    assert.strictEqual(
+      verifyRazorpayPaymentSignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature: 'bad_signature' }),
+      false,
+      'Invalid payment signature must fail'
+    );
+
+    // Confirm checkout payment on backend
+    const confirmResult = await verifyAndConfirmCheckoutPayment({
+      internalOrderId: order.id,
+      razorpayOrderId,
+      razorpayPaymentId,
+      razorpaySignature: validSignature,
+    });
+
+    assert.strictEqual(confirmResult.success, true);
+    assert.strictEqual(confirmResult.creditsGranted, 500);
+
+    // Verify order marked paid in database
+    const updatedOrder = await prisma.order.findUnique({ where: { id: order.id } });
+    assert.strictEqual(updatedOrder.status, 'paid');
+
+    // Verify invoice generated with 18% GST breakdown
+    const invoice = await prisma.invoice.findFirst({ where: { orderId: order.id } });
+    assert.ok(invoice, 'Tax invoice must be generated');
+    assert.ok(invoice.taxBreakdownJson.includes('18% GST'));
+  });
 });
+

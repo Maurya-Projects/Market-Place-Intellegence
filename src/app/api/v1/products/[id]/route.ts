@@ -104,3 +104,4 @@ export async function DELETE(
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });
   }
 }
+
