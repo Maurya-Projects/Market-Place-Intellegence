@@ -1,0 +1,257 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { AppShell } from '@/components/dashboard/AppShell';
+import { Badge } from '@/components/ui/Badge';
+import { Modal } from '@/components/ui/Modal';
+import { Settings, MapPin, Plus, Trash2, CheckCircle, ShieldCheck, Users } from 'lucide-react';
+
+export default function SettingsPage() {
+  const [workspace, setWorkspace] = useState<any>(null);
+  const [pincodes, setPincodes] = useState<any[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  // Add PIN modal
+  const [isPinModalOpen, setIsPinModalOpen] = useState<boolean>(false);
+  const [newPin, setNewPin] = useState<string>('');
+  const [newLabel, setNewLabel] = useState<string>('');
+  const [isDefault, setIsDefault] = useState<boolean>(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [wRes, pRes] = await Promise.all([fetch('/api/v1/auth/me'), fetch('/api/v1/pincodes')]);
+      const [wJson, pJson] = await Promise.all([wRes.json(), pRes.json()]);
+
+      setWorkspace(wJson.data?.workspace);
+      setPincodes(pJson.data || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleAddPincode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinError(null);
+
+    if (!/^\d{6}$/.test(newPin.trim())) {
+      setPinError('Indian pincode must be exactly 6 numeric digits.');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/v1/pincodes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pincode: newPin.trim(),
+          label: newLabel.trim() || undefined,
+          isDefault,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || 'Failed to add pincode');
+
+      setIsPinModalOpen(false);
+      setNewPin('');
+      setNewLabel('');
+      setIsDefault(false);
+      loadData();
+    } catch (err: any) {
+      setPinError(err.message);
+    }
+  };
+
+  const handleDeletePincode = async (id: string) => {
+    if (!confirm('Remove this pincode from your workspace?')) return;
+    try {
+      await fetch(`/api/v1/pincodes/${id}`, { method: 'DELETE' });
+      loadData();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  return (
+    <AppShell>
+      <div className="space-y-6 max-w-4xl">
+        {/* Header */}
+        <div>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Workspace Settings</h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Configure Indian fulfillment pincodes, workspace defaults, and rate card rules.
+          </p>
+        </div>
+
+        {/* Workspace Profile Card */}
+        <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 space-y-4">
+          <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+            Workspace Profile
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div>
+              <span className="text-slate-400 block mb-1">Organization Name</span>
+              <span className="font-semibold text-slate-900">{workspace?.name || 'My Organization'}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 block mb-1">Default Currency</span>
+              <span className="font-semibold text-slate-900">INR (₹ - Indian Rupee)</span>
+            </div>
+            <div>
+              <span className="text-slate-400 block mb-1">Timezone</span>
+              <span className="font-semibold text-slate-900">Asia/Kolkata (IST)</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Indian Pincodes Management Card */}
+        <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-[#0052CC]" />
+                <span>Monitored Indian Pincodes</span>
+              </h3>
+              <p className="text-xs text-slate-500">
+                Prices, stock, and seller availability vary across fulfillment clusters.
+              </p>
+            </div>
+            <button
+              onClick={() => setIsPinModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0052CC] hover:bg-[#0747A6] text-white text-xs font-semibold rounded shadow-xs transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Pincode</span>
+            </button>
+          </div>
+
+          <div className="divide-y divide-slate-100 text-xs">
+            {pincodes.map((pin) => (
+              <div key={pin.id} className="py-3 flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-sm text-slate-900">{pin.pincode}</span>
+                    {pin.isDefault && <Badge variant="info" size="sm">Workspace Default</Badge>}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">{pin.label || 'Standard Delivery Region'}</div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  {!pin.isDefault && (
+                    <button
+                      onClick={() => handleDeletePincode(pin.id)}
+                      className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                      title="Remove pincode"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Current Rate Card Reference */}
+        <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 space-y-3 text-xs">
+          <h3 className="text-sm font-bold text-slate-900">Current Credit Consumption Rates</h3>
+          <p className="text-slate-500">These rates apply per unique target per pincode.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div className="p-3 bg-slate-50 rounded border border-slate-200">
+              <span className="font-bold text-slate-900 block">Amazon India Product</span>
+              <span className="text-base font-extrabold text-[#0052CC]">5 Credits</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Price, stock, seller, Buy Box</span>
+            </div>
+            <div className="p-3 bg-slate-50 rounded border border-slate-200">
+              <span className="font-bold text-slate-900 block">Flipkart Product</span>
+              <span className="text-base font-extrabold text-[#0052CC]">1 Credit</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Price, stock, rating, discount</span>
+            </div>
+            <div className="p-3 bg-slate-50 rounded border border-slate-200">
+              <span className="font-bold text-slate-900 block">Customer Reviews Add-on</span>
+              <span className="text-base font-extrabold text-[#0052CC]">+2 Credits</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Reviews and sentiment tags</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Add Pincode Modal */}
+      <Modal
+        isOpen={isPinModalOpen}
+        onClose={() => setIsPinModalOpen(false)}
+        title="Add Monitored Indian Pincode"
+        description="Must be a valid 6-digit Indian PIN (e.g. 560001, 110001, 400001)."
+      >
+        <form onSubmit={handleAddPincode} className="space-y-4 text-xs">
+          {pinError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded text-rose-700">
+              {pinError}
+            </div>
+          )}
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">6-Digit Pincode *</label>
+            <input
+              type="text"
+              required
+              maxLength={6}
+              placeholder="e.g. 560001"
+              value={newPin}
+              onChange={(e) => setNewPin(e.target.value)}
+              className="w-full p-2 border border-slate-300 rounded font-mono font-bold text-sm focus:border-[#0052CC] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">City / Region Label</label>
+            <input
+              type="text"
+              placeholder="e.g. Bengaluru Central (Karnataka)"
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+              className="w-full p-2 border border-slate-300 rounded focus:border-[#0052CC] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <input
+              type="checkbox"
+              id="isDef"
+              checked={isDefault}
+              onChange={(e) => setIsDefault(e.target.checked)}
+              className="rounded text-[#0052CC]"
+            />
+            <label htmlFor="isDef" className="font-medium text-slate-700 cursor-pointer">
+              Set as workspace default pincode
+            </label>
+          </div>
+
+          <div className="pt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setIsPinModalOpen(false)}
+              className="px-4 py-2 border border-slate-300 rounded font-semibold text-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-[#0052CC] hover:bg-[#0747A6] text-white rounded font-semibold"
+            >
+              Add Pincode
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </AppShell>
+  );
+}

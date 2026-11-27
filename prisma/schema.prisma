@@ -1,0 +1,522 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------
+// Core & Workspace Models
+// ----------------------------------------------------
+
+model Workspace {
+  id              String            @id @default(uuid())
+  name            String
+  slug            String            @unique
+  ownerUserId     String
+  defaultCurrency String            @default("INR")
+  timezone        String            @default("Asia/Kolkata")
+  status          String            @default("active")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  members         WorkspaceMember[]
+  products        Product[]
+  pincodes        Pincode[]
+  wallet          Wallet?
+  ledgerEntries   CreditLedger[]
+  reservations    CreditReservation[]
+  orders          Order[]
+  payments        Payment[]
+  invoices        Invoice[]
+  refunds         Refund[]
+  scrapeJobs      ScrapeJob[]
+  quotes          Quote[]
+  alerts          Alert[]
+  auditLogs       AuditLog[]
+  competitorMaps  CompetitorMapping[]
+  priceSnapshots  PriceSnapshot[]
+  customerReviews CustomerReview[]
+  subscriptions   Subscription[]
+}
+
+model User {
+  id              String            @id @default(uuid())
+  email           String            @unique
+  name            String
+  passwordHash    String
+  role            String            @default("user") // "platform_admin" or "user"
+  emailVerifiedAt DateTime?
+  status          String            @default("active")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  memberships     WorkspaceMember[]
+}
+
+model WorkspaceMember {
+  id          String    @id @default(uuid())
+  workspaceId String
+  userId      String
+  role        String    @default("analyst") // "owner", "admin", "analyst", "viewer"
+  invitedBy   String?
+  joinedAt    DateTime  @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+}
+
+model Product {
+  id             String              @id @default(uuid())
+  workspaceId    String
+  marketplace    String              // "AMAZON_IN", "FLIPKART"
+  identifier     String              // ASIN (e.g. B08N5WRWNW) or FSN (e.g. MOBFWQ6B8GZ7Y9PZ)
+  productUrl     String?
+  title          String
+  brand          String?
+  sku            String?
+  productGroup   String?
+  productType    String              @default("own") // "own" or "competitor"
+  targetPriceFloorMinor Int?
+  targetPriceCeilMinor  Int?
+  tags           String?
+  status         String              @default("active") // "active", "archived"
+  createdBy      String
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  workspace      Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  snapshots      PriceSnapshot[]
+  reviews        CustomerReview[]
+  alerts         Alert[]
+  jobItems       ScrapeJobItem[]
+  asOwnMappings  CompetitorMapping[] @relation("OurProduct")
+  asCompMappings CompetitorMapping[] @relation("CompProduct")
+
+  @@unique([workspaceId, marketplace, identifier])
+}
+
+model CompetitorMapping {
+  id                  String    @id @default(uuid())
+  workspaceId         String
+  ourProductId        String
+  competitorProductId String
+  competitorBrand     String?
+  status              String    @default("active")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  workspace           Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ourProduct          Product   @relation("OurProduct", fields: [ourProductId], references: [id], onDelete: Cascade)
+  competitorProduct   Product   @relation("CompProduct", fields: [competitorProductId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, ourProductId, competitorProductId])
+}
+
+model Pincode {
+  id          String    @id @default(uuid())
+  workspaceId String
+  pincode     String    // 6 digit PIN
+  label       String?
+  isDefault   Boolean   @default(false)
+  status      String    @default("active")
+  createdAt   DateTime  @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, pincode])
+}
+
+model PriceSnapshot {
+  id                 String    @id @default(uuid())
+  workspaceId        String
+  productId          String
+  marketplace        String
+  identifier         String
+  pincode            String
+  sellingPriceMinor  Int
+  mrpMinor           Int
+  currency           String    @default("INR")
+  discountPct        Int       @default(0)
+  rating             Float     @default(0.0)
+  reviewCount        Int       @default(0)
+  availabilityStatus String    // "IN_STOCK", "OUT_OF_STOCK", "LIMITED_STOCK"
+  sellerName         String?
+  buyboxStatus       String?   // "WON", "LOST", "UNKNOWN"
+  capturedAt         DateTime  @default(now())
+  providerId         String    @default("builtin")
+  jobId              String?
+  outcome            String    @default("SUCCESS")
+
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  product            Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, productId, capturedAt])
+  @@index([workspaceId, identifier, pincode, capturedAt])
+}
+
+model CustomerReview {
+  id                String    @id @default(uuid())
+  workspaceId       String
+  productId         String
+  marketplace       String
+  reviewIdentifier  String
+  rating            Int       // 1 - 5
+  title             String?
+  content           String
+  verifiedPurchase  Boolean?  @default(true)
+  reviewDate        DateTime?
+  productAttributes String?
+  sentimentTag      String?   // "POSITIVE", "NEUTRAL", "NEGATIVE"
+  scrapedAt         DateTime  @default(now())
+
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  product           Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, marketplace, reviewIdentifier])
+}
+
+// ----------------------------------------------------
+// Billing & Wallet Models
+// ----------------------------------------------------
+
+model Wallet {
+  id               String         @id @default(uuid())
+  workspaceId      String         @unique
+  availableCredits Int            @default(0)
+  reservedCredits  Int            @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  workspace        Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ledgerEntries    CreditLedger[]
+}
+
+model CreditLedger {
+  id             String    @id @default(uuid())
+  workspaceId    String
+  walletId       String
+  entryType      String    // "purchase", "subscription_grant", "promotional_grant", "reservation", "settlement", "release", "refund", "expiry", "admin_adjustment"
+  amount         Int       // signed integer: +crediting, -debiting
+  balanceAfter   Int
+  referenceType  String    // "payment", "order", "job", "subscription", "admin_case"
+  referenceId    String
+  idempotencyKey String    @unique
+  description    String
+  metadata       String?   // JSON string
+  createdBy      String    // "user:<id>" or "system" or "webhook"
+  createdAt      DateTime  @default(now())
+
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  wallet         Wallet    @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+model CreditReservation {
+  id              String    @id @default(uuid())
+  workspaceId     String
+  jobId           String    @unique
+  creditsReserved Int
+  creditsSettled  Int       @default(0)
+  creditsReleased Int       @default(0)
+  status          String    @default("active") // "active", "settled", "released", "partial"
+  expiresAt       DateTime
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model PriceList {
+  id            String       @id @default(uuid())
+  name          String
+  version       String       @unique
+  currency      String       @default("INR")
+  effectiveFrom DateTime     @default(now())
+  effectiveTo   DateTime?
+  status        String       @default("active")
+  createdAt     DateTime     @default(now())
+
+  rates         CreditRate[]
+}
+
+model CreditRate {
+  id                        String    @id @default(uuid())
+  priceListId               String
+  marketplace               String    // "AMAZON_IN", "FLIPKART", "ALL"
+  requestType               String    // "PRODUCT_FETCH", "REVIEW_FETCH"
+  pincodeMultiplier         Float     @default(1.0)
+  creditsPerTarget          Int       // Amazon: 5, Flipkart: 1
+  providerCostEstimateMinor Int       @default(0)
+  active                    Boolean   @default(true)
+
+  priceList                 PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+}
+
+model CreditPack {
+  id          String   @id @default(uuid())
+  name        String
+  credits     Int
+  priceMinor  Int      // in Paise (e.g. 19900 = ₹199.00)
+  currency    String   @default("INR")
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model Plan {
+  id              String         @id @default(uuid())
+  name            String
+  priceMinor      Int            // in Paise (e.g. 149900 = ₹1,499.00)
+  currency        String         @default("INR")
+  billingInterval String         @default("monthly")
+  includedCredits Int            @default(1000)
+  limitsJson      String?
+  featuresJson    String?
+  active          Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+
+  subscriptions   Subscription[]
+}
+
+model Subscription {
+  id                     String    @id @default(uuid())
+  workspaceId            String
+  planId                 String
+  provider               String    @default("razorpay")
+  providerSubscriptionId String?
+  status                 String    @default("active") // "active", "cancelled", "past_due"
+  currentPeriodStart     DateTime  @default(now())
+  currentPeriodEnd       DateTime
+  cancelAtPeriodEnd      Boolean   @default(false)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  workspace              Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  plan                   Plan      @relation(fields: [planId], references: [id])
+}
+
+model Order {
+  id                  String    @id @default(uuid())
+  workspaceId         String
+  orderNumber         String    @unique
+  orderType           String    // "credit_pack", "subscription", "topup"
+  status              String    @default("pending_payment") // "pending_payment", "paid", "failed", "cancelled", "refunded"
+  subtotalMinor       Int
+  taxMinor            Int       @default(0)
+  totalMinor          Int
+  currency            String    @default("INR")
+  creditsToGrant      Int
+  priceListVersion    String    @default("v1.0")
+  billingDetailsJson  String?
+  idempotencyKey      String    @unique
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  workspace           Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  payments            Payment[]
+  invoices            Invoice[]
+  refunds             Refund[]
+}
+
+model Payment {
+  id                String    @id @default(uuid())
+  workspaceId       String
+  orderId           String
+  provider          String    @default("razorpay")
+  providerOrderId   String?
+  providerPaymentId String?   @unique
+  status            String    @default("created") // "created", "pending", "paid", "failed"
+  amountMinor       Int
+  currency          String    @default("INR")
+  method            String?   // "upi", "card", "netbanking"
+  paidAt            DateTime?
+  rawMetadata       String?   // JSON
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refunds           Refund[]
+}
+
+model PaymentWebhookEvent {
+  id               String   @id @default(uuid())
+  provider         String   @default("razorpay")
+  providerEventId  String
+  eventType        String
+  signatureValid   Boolean  @default(false)
+  processingStatus String   @default("received") // "processed", "ignored", "failed"
+  payloadRedacted  String?
+  receivedAt       DateTime @default(now())
+  processedAt      DateTime?
+
+  @@unique([provider, providerEventId])
+}
+
+model Invoice {
+  id               String    @id @default(uuid())
+  workspaceId      String
+  orderId          String
+  invoiceNumber    String    @unique
+  billingName      String
+  billingAddress   String?
+  gstin            String?
+  taxBreakdownJson String?
+  fileUrl          String?
+  issuedAt         DateTime  @default(now())
+
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Refund {
+  id               String    @id @default(uuid())
+  workspaceId      String
+  orderId          String
+  paymentId        String?
+  providerRefundId String?   @unique
+  amountMinor      Int
+  status           String    @default("pending") // "approved", "processed", "rejected"
+  reason           String
+  requestedBy      String
+  approvedBy       String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  payment          Payment?  @relation(fields: [paymentId], references: [id])
+}
+
+// ----------------------------------------------------
+// Jobs, Quotes, and Scraper Engine Models
+// ----------------------------------------------------
+
+model Quote {
+  id                      String     @id @default(uuid())
+  workspaceId             String
+  createdBy               String
+  quoteType               String     @default("one_time_fetch")
+  lineItemsJson           String     // JSON array of item details
+  creditsRequired         Int
+  creditsAvailableAtQuote Int
+  amountSubtotalMinor     Int
+  taxMinor                Int
+  amountTotalMinor        Int
+  currency                String     @default("INR")
+  priceListVersion        String     @default("v1.0")
+  status                  String     @default("draft") // "draft", "approved", "expired", "executed"
+  expiresAt               DateTime
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+
+  workspace               Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  jobs                    ScrapeJob[]
+}
+
+model ScrapeJob {
+  id                   String             @id @default(uuid())
+  workspaceId          String
+  createdBy            String
+  status               String             @default("queued") // "queued", "running", "completed", "partial", "failed", "cancelled"
+  quoteId              String?
+  reservationId        String?
+  requestedTargetCount Int                @default(0)
+  uniqueTargetCount    Int                @default(0)
+  successCount         Int                @default(0)
+  failureCount         Int                @default(0)
+  cancelledCount       Int                @default(0)
+  creditsEstimated     Int                @default(0)
+  creditsSettled       Int                @default(0)
+  creditsReleased      Int                @default(0)
+  startedAt            DateTime?
+  completedAt          DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  workspace            Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  quote                Quote?             @relation(fields: [quoteId], references: [id])
+  items                ScrapeJobItem[]
+}
+
+model ScrapeJobItem {
+  id                String            @id @default(uuid())
+  workspaceId       String
+  jobId             String
+  productId         String
+  marketplace       String
+  identifier        String
+  pincode           String
+  status            String            @default("queued") // "queued", "running", "succeeded", "failed", "cancelled"
+  attemptCount      Int               @default(0)
+  provider          String            @default("builtin")
+  providerRequestId String?
+  errorCode         String?
+  errorMessageSafe  String?
+  creditsEstimated  Int               @default(0)
+  creditsSettled    Int               @default(0)
+  startedAt         DateTime?
+  completedAt       DateTime?
+
+  job               ScrapeJob         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  product           Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attempts          ProviderAttempt[]
+
+  @@unique([jobId, marketplace, identifier, pincode])
+}
+
+model ProviderAttempt {
+  id                 String        @id @default(uuid())
+  jobItemId          String
+  provider           String
+  attemptNumber      Int
+  status             String        // "SUCCESS", "FAILED"
+  httpStatus         Int           @default(200)
+  durationMs         Int           @default(0)
+  providerCostMinor  Int?          @default(0)
+  errorCode          String?
+  createdAt          DateTime      @default(now())
+
+  jobItem            ScrapeJobItem @relation(fields: [jobItemId], references: [id], onDelete: Cascade)
+}
+
+model Alert {
+  id                String    @id @default(uuid())
+  workspaceId       String
+  productId         String?
+  alertType         String    // "competitor_undercut", "competitor_stockout", "our_stockout", "rating_deterioration", "price_opportunity"
+  severity          String    @default("medium") // "low", "medium", "high"
+  title             String
+  message           String
+  evidenceJson      String?
+  recommendedAction String?
+  status            String    @default("new") // "new", "acknowledged", "dismissed", "resolved"
+  createdAt         DateTime  @default(now())
+  resolvedAt        DateTime?
+
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  product           Product?  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id           String    @id @default(uuid())
+  workspaceId  String?
+  actorUserId  String?
+  actorType    String    @default("user") // "user", "admin", "system"
+  action       String
+  resourceType String
+  resourceId   String?
+  beforeJson   String?
+  afterJson    String?
+  ipHash       String?
+  createdAt    DateTime  @default(now())
+
+  workspace    Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
