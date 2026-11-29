@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { createAndQueueScrapeJob } from '@/lib/scraper/job-runner';
+import { hasPermission } from '@/lib/permissions';
 
 export async function GET(req: NextRequest) {
   try {
@@ -64,6 +65,13 @@ export async function POST(req: NextRequest) {
   try {
     const auth = await getAuthContext(req);
     if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
+
+    if (!hasPermission(auth.membership.role, 'run_scrapes')) {
+      return NextResponse.json(
+        { error: { message: 'Reviewers have read-only access. Only Admins and Editors can trigger scrape jobs.' } },
+        { status: 403 }
+      );
+    }
 
     const body = await req.json();
     const { quoteId } = body;

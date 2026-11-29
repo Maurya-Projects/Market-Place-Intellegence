@@ -1,15 +1,21 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { Settings, MapPin, Plus, Trash2, CheckCircle, ShieldCheck, Users } from 'lucide-react';
+import { Settings, MapPin, Plus, Trash2, CheckCircle, ShieldCheck, Users, Edit2, ArrowRight } from 'lucide-react';
 
 export default function SettingsPage() {
   const [workspace, setWorkspace] = useState<any>(null);
   const [pincodes, setPincodes] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+
+  // Workspace Name Editing
+  const [isEditingName, setIsEditingName] = useState<boolean>(false);
+  const [wsNameInput, setWsNameInput] = useState<string>('');
+  const [savingName, setSavingName] = useState<boolean>(false);
 
   // Add PIN modal
   const [isPinModalOpen, setIsPinModalOpen] = useState<boolean>(false);
@@ -25,11 +31,32 @@ export default function SettingsPage() {
       const [wJson, pJson] = await Promise.all([wRes.json(), pRes.json()]);
 
       setWorkspace(wJson.data?.workspace);
+      setWsNameInput(wJson.data?.workspace?.name || '');
       setPincodes(pJson.data || []);
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveWorkspaceName = async () => {
+    if (!wsNameInput.trim() || !workspace?.id) return;
+    try {
+      setSavingName(true);
+      const res = await fetch(`/api/v1/workspaces/${workspace.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: wsNameInput.trim() }),
+      });
+      if (res.ok) {
+        setIsEditingName(false);
+        loadData();
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setSavingName(false);
     }
   };
 
@@ -93,13 +120,50 @@ export default function SettingsPage() {
 
         {/* Workspace Profile Card */}
         <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
-            Workspace Profile
-          </h3>
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 className="text-sm font-bold text-slate-900">Workspace Profile</h3>
+            <span className="text-[11px] text-slate-400">ID: {workspace?.id?.slice(0, 8)}...</span>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div>
               <span className="text-slate-400 block mb-1">Organization Name</span>
-              <span className="font-semibold text-slate-900">{workspace?.name || 'My Organization'}</span>
+              {isEditingName ? (
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <input
+                    type="text"
+                    value={wsNameInput}
+                    onChange={(e) => setWsNameInput(e.target.value)}
+                    className="px-2 py-1 border border-slate-300 rounded text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0052CC]"
+                  />
+                  <button
+                    onClick={handleSaveWorkspaceName}
+                    disabled={savingName}
+                    className="px-2 py-1 bg-[#0052CC] text-white rounded font-semibold text-[11px]"
+                  >
+                    {savingName ? '...' : 'Save'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsEditingName(false);
+                      setWsNameInput(workspace?.name || '');
+                    }}
+                    className="px-1.5 py-1 text-slate-500 hover:text-slate-700 text-[11px]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-slate-900">{workspace?.name || 'My Organization'}</span>
+                  <button
+                    onClick={() => setIsEditingName(true)}
+                    className="text-slate-400 hover:text-[#0052CC] p-0.5 rounded transition-colors"
+                    title="Edit Workspace Name"
+                  >
+                    <Edit2 className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
             </div>
             <div>
               <span className="text-slate-400 block mb-1">Default Currency</span>
@@ -110,6 +174,26 @@ export default function SettingsPage() {
               <span className="font-semibold text-slate-900">Asia/Kolkata (IST)</span>
             </div>
           </div>
+        </div>
+
+        {/* Team & Role Management Shortcut Card */}
+        <div className="bg-gradient-to-r from-[#0052CC]/5 to-[#00C7E6]/10 rounded-lg border border-[#0052CC]/20 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#0052CC]" />
+              <h4 className="text-sm font-bold text-slate-900">Team Members & Role-Based Permissions</h4>
+            </div>
+            <p className="text-xs text-slate-600">
+              Invite colleagues, assign Admin, Editor, or Reviewer roles, and track seat limits based on your plan.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/team"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0052CC] hover:bg-[#0747A6] text-white text-xs font-semibold rounded-lg shadow-xs transition-colors shrink-0"
+          >
+            <span>Manage Team & Access</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
 
         {/* Indian Pincodes Management Card */}

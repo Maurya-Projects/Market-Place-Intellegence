@@ -172,6 +172,36 @@ export default function BillingPage() {
           </div>
         </div>
 
+        {/* 30-Day Auto-Expiration Policy & Expiring Alert Banner */}
+        <div className="space-y-2">
+          {wallet?.expiringSoonCredits > 0 && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  <strong>Expiration Alert:</strong> You have <strong>{wallet.expiringSoonCredits.toLocaleString()} credits</strong> reaching their 30-day validity window in the next 5 days.
+                </span>
+              </div>
+              <button
+                onClick={() => handleOpenBuy()}
+                className="text-[11px] font-bold text-[#0052CC] hover:underline shrink-0"
+              >
+                Top Up or Spend Now &rarr;
+              </button>
+            </div>
+          )}
+
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#0052CC] shrink-0" />
+              <span>
+                <strong>1-Month Credit Validity:</strong> All purchased and subscription credits are valid for 30 days from grant date. Unused balances auto-expire after 30 days.
+              </span>
+            </div>
+            <span className="text-[10px] text-slate-400 font-mono">FIFO Credit Accounting</span>
+          </div>
+        </div>
+
         {/* Tab Navigation */}
         <div className="border-b border-slate-200 flex gap-6 text-xs font-semibold">
           <button
@@ -422,6 +452,8 @@ export default function BillingPage() {
                                     ? 'warning'
                                     : entry.entryType === 'settlement'
                                     ? 'info'
+                                    : entry.entryType === 'expiration'
+                                    ? 'danger'
                                     : 'neutral'
                                 }
                                 size="sm"

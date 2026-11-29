@@ -48,11 +48,11 @@ async function main() {
 
   // 2. Credit Packs (PRD Section 6.1)
   const packs = [
-    { name: 'Trial top-up', credits: 100, priceMinor: 19900, sortOrder: 1, description: 'Quick evaluation pack. 20 Amazon or 100 Flipkart product checks.' },
-    { name: 'Basic Pack', credits: 500, priceMinor: 79900, sortOrder: 2, description: 'Ideal for small sellers. ₹1.60/credit effective rate.' },
-    { name: 'Pro Pack', credits: 2000, priceMinor: 249900, sortOrder: 3, description: 'Best value for growing D2C brands. ₹1.25/credit effective rate.' },
-    { name: 'Business Pack', credits: 5000, priceMinor: 499900, sortOrder: 4, description: 'High-frequency tracking across pincodes. ₹1.00/credit.' },
-    { name: 'Scale Pack', credits: 15000, priceMinor: 1199900, sortOrder: 5, description: 'Agencies and enterprise catalogs. ₹0.80/credit.' },
+    { name: 'Starter Pack', credits: 250, priceMinor: 9900, sortOrder: 1, description: 'Instant top-up. Fetch 50 Amazon ASINs or 250 Flipkart FSNs. Download CSV immediately.' },
+    { name: 'Growth Pack', credits: 1000, priceMinor: 29900, sortOrder: 2, description: 'For growing brands. 200 Amazon ASINs or 1,000 Flipkart checks with 2x review depth.' },
+    { name: 'Pro Pack', credits: 3000, priceMinor: 69900, sortOrder: 3, description: 'Best value for daily competitor audits. 600 Amazon ASINs across Indian pincodes.' },
+    { name: 'Business Pack', credits: 8000, priceMinor: 149900, sortOrder: 4, description: 'High-frequency tracking for multi-brand sellers and agencies.' },
+    { name: 'Scale Pack', credits: 25000, priceMinor: 399900, sortOrder: 5, description: 'Enterprise volume with dedicated concurrency and deep review extraction.' },
   ];
 
   for (const pack of packs) {

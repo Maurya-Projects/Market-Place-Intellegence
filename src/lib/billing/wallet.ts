@@ -7,19 +7,150 @@ export interface WalletSummary {
   reservedCredits: number;
   totalActiveCredits: number;
   spentThisMonth: number;
+  expiringSoonCredits: number;
 }
 
 export class InsufficientCreditsError extends Error {
-  constructor(public required: number, public available: number) {
+  public required: number;
+  public available: number;
+  constructor(required: number, available: number) {
     super(`Insufficient credits: Required ${required}, but only ${available} available.`);
     this.name = 'InsufficientCreditsError';
+    this.required = required;
+    this.available = available;
   }
+}
+
+/**
+ * Automatically expires unused credits older than 30 days (1 month validity).
+ * Uses FIFO accounting: debits consume the oldest positive grants first.
+ * Any positive grants older than 30 days that were not consumed are expired atomically.
+ */
+export async function checkAndExpireCredits(workspaceId: string) {
+  const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+  const cutoffDate = new Date(Date.now() - ONE_MONTH_MS);
+
+  return prisma.$transaction(async (tx) => {
+    const wallet = await tx.wallet.findUnique({
+      where: { workspaceId },
+    });
+    if (!wallet || wallet.availableCredits <= 0) {
+      return { expired: 0, availableCredits: wallet?.availableCredits ?? 0 };
+    }
+
+    // 1. Sum of all positive credit grants created BEFORE the 30-day cutoff
+    const oldGrantsAgg = await tx.creditLedger.aggregate({
+      where: {
+        workspaceId,
+        amount: { gt: 0 },
+        createdAt: { lt: cutoffDate },
+      },
+      _sum: { amount: true },
+    });
+    const totalOldGrants = oldGrantsAgg._sum.amount ?? 0;
+    if (totalOldGrants <= 0) {
+      return { expired: 0, availableCredits: wallet.availableCredits };
+    }
+
+    // 2. Sum of all debits / consumption ever across the workspace (excluding previous expirations)
+    const debitsAgg = await tx.creditLedger.aggregate({
+      where: {
+        workspaceId,
+        amount: { lt: 0 },
+        entryType: { not: 'expiration' },
+      },
+      _sum: { amount: true },
+    });
+    const totalDebits = Math.abs(debitsAgg._sum.amount ?? 0);
+
+    // 3. Sum of all credits previously expired
+    const prevExpiredAgg = await tx.creditLedger.aggregate({
+      where: {
+        workspaceId,
+        entryType: 'expiration',
+      },
+      _sum: { amount: true },
+    });
+    const previouslyExpired = Math.abs(prevExpiredAgg._sum.amount ?? 0);
+
+    // Under FIFO, debits first consume the oldest grants (totalOldGrants).
+    // Remaining unconsumed old credits = totalOldGrants - totalDebits - previouslyExpired.
+    const unconsumedOldCredits = totalOldGrants - totalDebits - previouslyExpired;
+
+    if (unconsumedOldCredits <= 0) {
+      return { expired: 0, availableCredits: wallet.availableCredits };
+    }
+
+    // Expire at most what is currently available in the wallet
+    const creditsToExpire = Math.min(wallet.availableCredits, unconsumedOldCredits);
+    if (creditsToExpire <= 0) {
+      return { expired: 0, availableCredits: wallet.availableCredits };
+    }
+
+    const newAvailable = wallet.availableCredits - creditsToExpire;
+
+    await tx.wallet.update({
+      where: { workspaceId },
+      data: { availableCredits: newAvailable },
+    });
+
+    const dayKey = cutoffDate.toISOString().split('T')[0];
+    const idempotencyKey = `expire-${workspaceId}-${dayKey}-${Date.now()}`;
+
+    const ledger = await tx.creditLedger.create({
+      data: {
+        workspaceId,
+        walletId: wallet.id,
+        entryType: 'expiration',
+        amount: -creditsToExpire,
+        balanceAfter: newAvailable,
+        referenceType: 'monthly_credit_expiration',
+        referenceId: `cutoff_${dayKey}`,
+        idempotencyKey,
+        description: `Auto-expired ${creditsToExpire} unused credits older than 30 days (1 month validity)`,
+        createdBy: 'system:expiration_cron',
+      },
+    });
+
+    return {
+      expired: creditsToExpire,
+      availableCredits: newAvailable,
+      ledgerId: ledger.id,
+    };
+  });
+}
+
+/**
+ * System-wide sweep to expire credits older than 30 days across all workspaces
+ */
+export async function expireOldCreditsForAllWorkspaces() {
+  const wallets = await prisma.wallet.findMany({
+    where: { availableCredits: { gt: 0 } },
+    select: { workspaceId: true },
+  });
+
+  const results = [];
+  for (const w of wallets) {
+    try {
+      const res = await checkAndExpireCredits(w.workspaceId);
+      if (res.expired > 0) {
+        results.push({ workspaceId: w.workspaceId, expired: res.expired });
+      }
+    } catch (err) {
+      console.error(`Failed to expire credits for workspace ${w.workspaceId}:`, err);
+    }
+  }
+
+  return results;
 }
 
 /**
  * Retrieves the current materialized wallet balance for a workspace
  */
 export async function getWalletSummary(workspaceId: string): Promise<WalletSummary> {
+  // Prune any expired credits (> 30 days old) first
+  await checkAndExpireCredits(workspaceId);
+
   let wallet = await prisma.wallet.findUnique({
     where: { workspaceId },
   });
@@ -52,6 +183,20 @@ export async function getWalletSummary(workspaceId: string): Promise<WalletSumma
 
   const spentThisMonth = Math.abs(settlementsThisMonth._sum.amount ?? 0);
 
+  // Credits expiring soon (granted 25-30 days ago that will expire in the next 5 days)
+  const fiveDaysFromExpiry = new Date(Date.now() - 25 * 24 * 60 * 60 * 1000);
+  const thirtyDaysCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const expiringSoonGrants = await prisma.creditLedger.aggregate({
+    where: {
+      workspaceId,
+      amount: { gt: 0 },
+      createdAt: { gte: thirtyDaysCutoff, lt: fiveDaysFromExpiry },
+    },
+    _sum: { amount: true },
+  });
+  const expiringSoonCredits = Math.min(wallet.availableCredits, expiringSoonGrants._sum.amount ?? 0);
+
   return {
     walletId: wallet.id,
     workspaceId: wallet.workspaceId,
@@ -59,6 +204,7 @@ export async function getWalletSummary(workspaceId: string): Promise<WalletSumma
     reservedCredits: wallet.reservedCredits,
     totalActiveCredits: wallet.availableCredits + wallet.reservedCredits,
     spentThisMonth,
+    expiringSoonCredits,
   };
 }
 
@@ -413,4 +559,115 @@ export async function adminAdjustCredits(params: {
     };
   });
 }
+
+/**
+ * Directly debits credits from a workspace wallet for immediate synchronous actions
+ * (e.g. initial live product metadata/review fetch during product creation).
+ */
+export async function atomicDebitCredits(params: {
+  workspaceId: string;
+  credits: number;
+  reason: string;
+  actor: string;
+  idempotencyKey?: string;
+}) {
+  const {
+    workspaceId,
+    credits,
+    reason,
+    actor,
+    idempotencyKey = `debit_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+  } = params;
+  if (credits <= 0) return { success: true, debited: 0 };
+
+  return prisma.$transaction(async (tx) => {
+    const wallet = await tx.wallet.findUnique({
+      where: { workspaceId },
+    });
+
+    if (!wallet || wallet.availableCredits < credits) {
+      throw new InsufficientCreditsError(credits, wallet?.availableCredits ?? 0);
+    }
+
+    const newAvailable = wallet.availableCredits - credits;
+
+    await tx.wallet.update({
+      where: { workspaceId },
+      data: { availableCredits: newAvailable },
+    });
+
+    const ledger = await tx.creditLedger.create({
+      data: {
+        workspaceId,
+        walletId: wallet.id,
+        entryType: 'debit',
+        amount: -credits,
+        balanceAfter: newAvailable,
+        referenceType: 'product_add_fetch',
+        referenceId: idempotencyKey,
+        idempotencyKey,
+        description: reason,
+        createdBy: actor,
+      },
+    });
+
+    return {
+      success: true,
+      debited: credits,
+      availableCredits: newAvailable,
+      ledgerId: ledger.id,
+    };
+  });
+}
+
+/**
+ * Atomically refunds credits back to the workspace wallet (e.g. If an initial live scrape fails)
+ */
+export async function atomicRefundCredits(params: {
+  workspaceId: string;
+  credits: number;
+  reason: string;
+  actor: string;
+  referenceId?: string;
+}) {
+  const { workspaceId, credits, reason, actor, referenceId } = params;
+  if (credits <= 0) return { success: true, refunded: 0 };
+
+  return prisma.$transaction(async (tx) => {
+    const wallet = await tx.wallet.findUnique({
+      where: { workspaceId },
+    });
+    if (!wallet) return { success: false, refunded: 0 };
+
+    const newAvailable = wallet.availableCredits + credits;
+    await tx.wallet.update({
+      where: { workspaceId },
+      data: { availableCredits: newAvailable },
+    });
+
+    const idempotencyKey = `refund_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const ledger = await tx.creditLedger.create({
+      data: {
+        workspaceId,
+        walletId: wallet.id,
+        entryType: 'refund',
+        amount: credits,
+        balanceAfter: newAvailable,
+        referenceType: 'scrape_failure_refund',
+        referenceId: referenceId || idempotencyKey,
+        idempotencyKey,
+        description: reason,
+        createdBy: actor,
+      },
+    });
+
+    return {
+      success: true,
+      refunded: credits,
+      availableCredits: newAvailable,
+      ledgerId: ledger.id,
+    };
+  });
+}
+
 

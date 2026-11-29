@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/dashboard/AppShell';
 import { Badge } from '@/components/ui/Badge';
+import { SkuIntelligenceView } from '@/components/dashboard/SkuIntelligenceView';
 import {
   TrendingUp,
   TrendingDown,
@@ -14,9 +16,16 @@ import {
   AlertTriangle,
   Play,
   ArrowRight,
+  Sliders,
+  Layers,
 } from 'lucide-react';
 
-export default function PriceMatrixPage() {
+function PriceMatrixContent() {
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'sku' ? 'sku' : 'matrix';
+  const initialProductId = searchParams.get('productId') || undefined;
+
+  const [viewMode, setViewMode] = useState<'matrix' | 'sku'>(initialTab);
   const [matrix, setMatrix] = useState<any[]>([]);
   const [pincodes, setPincodes] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -98,8 +107,42 @@ export default function PriceMatrixPage() {
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+        {/* View Mode Switcher */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="inline-flex p-1 bg-slate-100 rounded-lg border border-slate-200">
+            <button
+              onClick={() => setViewMode('matrix')}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                viewMode === 'matrix' ? 'bg-white text-[#0052CC] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Catalog Comparison Matrix</span>
+            </button>
+            <button
+              onClick={() => setViewMode('sku')}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                viewMode === 'sku' ? 'bg-white text-[#0052CC] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span>SKU Pricing & Sentiment History</span>
+            </button>
+          </div>
+
+          <span className="text-[11px] text-slate-500 font-medium">
+            {viewMode === 'sku'
+              ? 'Deep trajectory benchmark comparing price, ratings, sentiment & defect signals'
+              : 'Multi-pincode price & availability matrix across India'}
+          </span>
+        </div>
+
+        {viewMode === 'sku' ? (
+          <SkuIntelligenceView initialProductId={initialProductId} />
+        ) : (
+          <>
+            {/* Filters */}
+            <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
               <Filter className="w-3.5 h-3.5" />
@@ -313,8 +356,24 @@ export default function PriceMatrixPage() {
             ))
           )}
         </div>
+          </>
+        )}
       </div>
     </AppShell>
+  );
+}
+
+export default function PriceMatrixPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell>
+          <div className="py-12 text-center text-xs text-slate-400">Loading intelligence matrix...</div>
+        </AppShell>
+      }
+    >
+      <PriceMatrixContent />
+    </Suspense>
   );
 }
 

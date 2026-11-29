@@ -43,3 +43,6 @@ prisma/*.db-journal
 # local clones used only while installing skills
 .skills-src/
 
+
+# Environment file
+.env

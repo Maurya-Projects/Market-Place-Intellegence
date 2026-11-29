@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { defaultScraperProvider } from '@/lib/scraper/adapter';
+import { atomicDebitCredits, atomicRefundCredits, InsufficientCreditsError } from '@/lib/billing/wallet';
+import { hasPermission } from '@/lib/permissions';
 
 export async function GET(req: NextRequest) {
   try {
@@ -89,6 +91,14 @@ export async function GET(req: NextRequest) {
               }
             : null,
           competitorsCount: p.asOwnMappings.length,
+          competitors: p.asOwnMappings.map((m) => ({
+            id: m.competitorProduct.id,
+            marketplace: m.competitorProduct.marketplace,
+            identifier: m.competitorProduct.identifier,
+            title: m.competitorProduct.title,
+            brand: m.competitorProduct.brand,
+            productType: m.competitorProduct.productType,
+          })),
           createdAt: p.createdAt,
         };
       }),
@@ -106,8 +116,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
     }
 
+    if (!hasPermission(auth.membership.role, 'edit_catalog')) {
+      return NextResponse.json(
+        { error: { message: 'Reviewers have read-only access. Only Admins and Editors can add products.' } },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
-    let { marketplace, identifier, productUrl, title, brand, sku, productType = 'own', targetPriceFloor, targetPriceCeil } = body;
+    let {
+      marketplace,
+      identifier,
+      productUrl,
+      title,
+      brand,
+      sku,
+      productType = 'own',
+      targetPriceFloor,
+      targetPriceCeil,
+      autoFetch = true,
+      includeReviews = false,
+      selectedAttributes,
+    } = body;
 
     if (!marketplace || !identifier) {
       return NextResponse.json(
@@ -148,15 +178,84 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let initialSnapshotData: any = null;
+    let creditsBilled = 0;
+
+    // If autoFetch is enabled, debit credits atomically and fetch live intelligence
+    if (autoFetch) {
+      const creditCost = (marketplace === 'AMAZON_IN' ? 5 : 1) + (includeReviews ? 2 : 0);
+      try {
+        await atomicDebitCredits({
+          workspaceId: auth.workspace.id,
+          credits: creditCost,
+          reason: `Initial live scrape for ${marketplace} ${identifier}${includeReviews ? ' (including customer reviews)' : ''}`,
+          actor: auth.user.id,
+        });
+        creditsBilled = creditCost;
+      } catch (err: any) {
+        if (err instanceof InsufficientCreditsError) {
+          return NextResponse.json(
+            {
+              error: {
+                code: 'INSUFFICIENT_CREDITS',
+                message: `Insufficient wallet credits. Required: ${err.required} cr, Available: ${err.available} cr. Please recharge wallet or disable auto-fetch.`,
+              },
+            },
+            { status: 402 }
+          );
+        }
+        throw err;
+      }
+
+      try {
+        const liveInfo = await defaultScraperProvider.fetchProduct(
+          { marketplace, identifier, pincode: '560001' },
+          { includeReviews: Boolean(includeReviews) }
+        );
+        if (liveInfo) {
+          if (!title && liveInfo.title) title = liveInfo.title;
+          if (!brand && liveInfo.brand) brand = liveInfo.brand;
+          initialSnapshotData = liveInfo;
+        }
+      } catch (scrapeErr: any) {
+        console.warn(`Initial scrape failed for ${identifier}, refunding credits:`, scrapeErr);
+        // Refund credits on scrape failure
+        if (creditsBilled > 0) {
+          await atomicRefundCredits({
+            workspaceId: auth.workspace.id,
+            credits: creditsBilled,
+            reason: `Refund: Initial scrape failed for ${marketplace} ${identifier}`,
+            actor: auth.user.id,
+          });
+          creditsBilled = 0;
+        }
+        // If neither title nor brand was provided, we cannot proceed without minimal metadata
+        if (!title && !brand) {
+          return NextResponse.json(
+            {
+              error: {
+                message: `Could not fetch details for ${identifier} from ${marketplace}. Please verify the ASIN/FSN or enter product name manually. (${scrapeErr.message})`,
+              },
+            },
+            { status: 502 }
+          );
+        }
+      }
+    }
+
+    const defaultUrl = marketplace === 'AMAZON_IN'
+      ? `https://www.amazon.in/dp/${identifier}`
+      : `https://www.flipkart.com/p/p/p?pid=${identifier}`;
+
     const product = await prisma.product.create({
       data: {
         workspaceId: auth.workspace.id,
         marketplace,
         identifier,
-        productUrl,
-        title: title?.trim() || `${marketplace} Item ${identifier}`,
-        brand: brand?.trim() || 'Unknown',
-        sku: sku?.trim(),
+        productUrl: productUrl || defaultUrl,
+        title: (title?.trim() || `${marketplace} Item ${identifier}`).slice(0, 512),
+        brand: (brand?.trim() || 'Unknown').slice(0, 255),
+        sku: sku?.trim() ? sku.trim().slice(0, 128) : null,
         productType,
         targetPriceFloorMinor: targetPriceFloor ? Math.round(targetPriceFloor * 100) : null,
         targetPriceCeilMinor: targetPriceCeil ? Math.round(targetPriceCeil * 100) : null,
@@ -164,8 +263,85 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    let savedSnapshot: any = null;
+    let savedReviewsCount = 0;
+
+    if (initialSnapshotData) {
+      try {
+        savedSnapshot = await prisma.priceSnapshot.create({
+          data: {
+            workspaceId: auth.workspace.id,
+            productId: product.id,
+            marketplace,
+            identifier,
+            pincode: '560001',
+            sellingPriceMinor: initialSnapshotData.sellingPriceMinor || 0,
+            mrpMinor: initialSnapshotData.mrpMinor || 0,
+            discountPct: initialSnapshotData.discountPct || 0,
+            rating: initialSnapshotData.rating || 0,
+            reviewCount: initialSnapshotData.reviewCount || 0,
+            availabilityStatus: (initialSnapshotData.availabilityStatus || 'IN_STOCK').slice(0, 32),
+            sellerName: initialSnapshotData.sellerName ? initialSnapshotData.sellerName.slice(0, 255) : null,
+            buyboxStatus: (initialSnapshotData.buyboxStatus || 'UNKNOWN').slice(0, 32),
+            providerId: (initialSnapshotData.providerId || 'scrapingbee').slice(0, 64),
+            jobId: 'initial_create',
+            capturedAt: new Date(),
+          },
+        });
+      } catch (snapErr) {
+        console.warn('Initial price snapshot creation skipped:', snapErr);
+      }
+
+      // Persist customer reviews if available
+      if (Array.isArray(initialSnapshotData.reviews) && initialSnapshotData.reviews.length > 0) {
+        for (const rev of initialSnapshotData.reviews) {
+          try {
+            await prisma.customerReview.upsert({
+              where: {
+                workspaceId_marketplace_reviewIdentifier: {
+                  workspaceId: auth.workspace.id,
+                  marketplace,
+                  reviewIdentifier: String(rev.reviewIdentifier).slice(0, 128),
+                },
+              },
+              update: {
+                rating: rev.rating ?? 5,
+                title: rev.title ? String(rev.title).slice(0, 512) : null,
+                content: String(rev.content || ''),
+                verifiedPurchase: rev.verifiedPurchase ?? true,
+                sentimentTag: rev.sentimentTag ? String(rev.sentimentTag).slice(0, 32) : 'NEUTRAL',
+                reviewDate: rev.reviewDate ?? new Date(),
+                scrapedAt: new Date(),
+              },
+              create: {
+                workspaceId: auth.workspace.id,
+                productId: product.id,
+                marketplace,
+                reviewIdentifier: String(rev.reviewIdentifier).slice(0, 128),
+                rating: rev.rating ?? 5,
+                title: rev.title ? String(rev.title).slice(0, 512) : null,
+                content: String(rev.content || ''),
+                verifiedPurchase: rev.verifiedPurchase ?? true,
+                sentimentTag: rev.sentimentTag ? String(rev.sentimentTag).slice(0, 32) : 'NEUTRAL',
+                reviewDate: rev.reviewDate ?? new Date(),
+                scrapedAt: new Date(),
+              },
+            });
+            savedReviewsCount++;
+          } catch (rErr) {
+            console.warn('Failed to upsert customer review:', rErr);
+          }
+        }
+      }
+    }
+
     return NextResponse.json({
-      data: product,
+      data: {
+        ...product,
+        latestSnapshot: savedSnapshot,
+        reviewsCount: savedReviewsCount,
+        creditsBilled,
+      },
       meta: { requestId: crypto.randomUUID() },
     });
   } catch (error: any) {

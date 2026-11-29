@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/dashboard/AppShell';
@@ -16,10 +16,60 @@ import {
   ShieldCheck,
   RefreshCw,
   Sparkles,
+  Layers,
+  Sliders,
+  CheckSquare,
+  Square,
+  TrendingDown,
+  Truck,
+  Star,
+  Download,
+  Info,
 } from 'lucide-react';
+
+interface AttributeOption {
+  id: string;
+  label: string;
+  category: 'Pricing' | 'Inventory & BuyBox' | 'Seller' | 'Logistics' | 'Ratings & Social Proof' | 'Details';
+  description: string;
+  defaultIncluded: boolean;
+}
+
+const AVAILABLE_ATTRIBUTES: AttributeOption[] = [
+  // Pricing
+  { id: 'sellingPrice', label: 'Selling Price (₹)', category: 'Pricing', description: 'Current live offer price', defaultIncluded: true },
+  { id: 'mrp', label: 'MRP / List Price (₹)', category: 'Pricing', description: 'Maximum retail price / strikethrough', defaultIncluded: true },
+  { id: 'discountPct', label: 'Discount Percentage (%)', category: 'Pricing', description: 'Calculated savings off MRP', defaultIncluded: true },
+  
+  // Inventory & BuyBox
+  { id: 'availability', label: 'Stock Status', category: 'Inventory & BuyBox', description: 'In Stock, Limited Stock, or Out of Stock', defaultIncluded: true },
+  { id: 'buybox', label: 'BuyBox Status', category: 'Inventory & BuyBox', description: 'Whether the seller currently owns BuyBox', defaultIncluded: true },
+  
+  // Seller
+  { id: 'seller', label: 'Featured Merchant / Seller', category: 'Seller', description: 'Current winning seller name', defaultIncluded: true },
+  { id: 'sellerRating', label: 'Seller Rating & Longevity', category: 'Seller', description: 'Seller star rating & years in business', defaultIncluded: false },
+  
+  // Logistics
+  { id: 'delivery', label: 'Delivery Details & Speed', category: 'Logistics', description: 'Delivery by date / Free delivery status', defaultIncluded: true },
+  
+  // Ratings & Social Proof
+  { id: 'rating', label: 'Average Star Rating', category: 'Ratings & Social Proof', description: 'Average rating (e.g. 4.4 ★)', defaultIncluded: true },
+  { id: 'reviewCount', label: 'Total Customer Reviews', category: 'Ratings & Social Proof', description: 'Total review and rating count', defaultIncluded: true },
+  { id: 'starDistribution', label: '1★ to 5★ Star Breakdown', category: 'Ratings & Social Proof', description: 'Distribution percentage for each star tier', defaultIncluded: false },
+  
+  // Details
+  { id: 'isPrime', label: 'Amazon Prime Eligibility', category: 'Details', description: 'Prime badge indicator for Amazon', defaultIncluded: false },
+  { id: 'productOverview', label: 'Product Bullets & Specs', category: 'Details', description: 'Key feature bullet points from listing', defaultIncluded: true },
+  { id: 'description', label: 'Product Description & Specs', category: 'Details', description: 'Full item description and specifications', defaultIncluded: true },
+  { id: 'warranty', label: 'Warranty & Support Details', category: 'Details', description: 'Manufacturer domestic/international warranty', defaultIncluded: true },
+];
 
 export default function FetchPage() {
   const router = useRouter();
+
+  // Mode Selection: 'own' (My Products Only) vs 'competitors' (My Products + Competitors)
+  const [targetMode, setTargetMode] = useState<'own' | 'competitors'>('competitors');
+  const [selectedPlatform, setSelectedPlatform] = useState<'ALL' | 'AMAZON_IN' | 'FLIPKART'>('ALL');
 
   const [products, setProducts] = useState<any[]>([]);
   const [pincodes, setPincodes] = useState<any[]>([]);
@@ -27,20 +77,38 @@ export default function FetchPage() {
   const [selectedPincodes, setSelectedPincodes] = useState<string[]>([]);
   const [includeReviews, setIncludeReviews] = useState<boolean>(false);
 
+  // Selected Attributes
+  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, boolean>>(() => {
+    const init: Record<string, boolean> = {};
+    AVAILABLE_ATTRIBUTES.forEach((attr) => {
+      init[attr.id] = attr.defaultIncluded;
+    });
+    return init;
+  });
+
+  const [attributePreset, setAttributePreset] = useState<'essential' | 'full' | 'custom'>('essential');
+
   const [quote, setQuote] = useState<any>(null);
   const [quoteLoading, setQuoteLoading] = useState<boolean>(false);
   const [jobStarting, setJobStarting] = useState<boolean>(false);
   const [activeJob, setActiveJob] = useState<any>(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
+  const [latestSnapshots, setLatestSnapshots] = useState<any[]>([]);
+  const [userRole, setUserRole] = useState<string>('editor');
 
   // Load products and pincodes
   const loadInitial = async () => {
     try {
-      const [prodRes, pinRes] = await Promise.all([
+      const [prodRes, pinRes, meRes] = await Promise.all([
         fetch('/api/v1/products?status=active'),
         fetch('/api/v1/pincodes'),
+        fetch('/api/v1/auth/me'),
       ]);
-      const [pJson, pinJson] = await Promise.all([prodRes.json(), pinRes.json()]);
+      const [pJson, pinJson, meJson] = await Promise.all([prodRes.json(), pinRes.json(), meRes.json()]);
+
+      if (meJson.data?.workspace?.role) {
+        setUserRole(meJson.data.workspace.role);
+      }
 
       const prods = pJson.data || [];
       const pins = pinJson.data || [];
@@ -48,8 +116,10 @@ export default function FetchPage() {
       setProducts(prods);
       setPincodes(pins);
 
-      // Select all products and default pincode initially
-      setSelectedProductIds(prods.map((p: any) => p.id));
+      // Select all own products initially
+      const ownProds = prods.filter((p: any) => p.productType === 'own');
+      setSelectedProductIds(ownProds.map((p: any) => p.id));
+
       const defPin = pins.find((p: any) => p.isDefault) || pins[0];
       if (defPin) {
         setSelectedPincodes([defPin.pincode]);
@@ -63,9 +133,70 @@ export default function FetchPage() {
     loadInitial();
   }, []);
 
+  // Filter products based on mode and platform
+  const displayedProducts = useMemo(() => {
+    let prods = products;
+    if (selectedPlatform !== 'ALL') {
+      prods = prods.filter((p) => p.marketplace === selectedPlatform);
+    }
+    return prods.filter((p) => p.productType === 'own');
+  }, [products, targetMode, selectedPlatform]);
+
+  // Compute all effective targets to scrape based on selected products, mode, and platform
+  const effectiveTargets = useMemo(() => {
+    const targets: Array<{
+      productId: string;
+      marketplace: string;
+      identifier: string;
+      title: string;
+      brand?: string;
+      productType: string;
+      parentOwnTitle?: string;
+      pincodes: string[];
+    }> = [];
+
+    let selectedOwn = products.filter((p) => selectedProductIds.includes(p.id));
+    if (selectedPlatform !== 'ALL') {
+      selectedOwn = selectedOwn.filter((p) => p.marketplace === selectedPlatform);
+    }
+
+    for (const own of selectedOwn) {
+      // Add own product
+      targets.push({
+        productId: own.id,
+        marketplace: own.marketplace,
+        identifier: own.identifier,
+        title: own.title,
+        brand: own.brand,
+        productType: 'own',
+        pincodes: selectedPincodes,
+      });
+
+      // If mode is 'competitors', also include mapped competitors
+      if (targetMode === 'competitors' && own.competitors && own.competitors.length > 0) {
+        for (const comp of own.competitors) {
+          if (selectedPlatform === 'ALL' || comp.marketplace === selectedPlatform) {
+            targets.push({
+              productId: comp.id,
+              marketplace: comp.marketplace,
+              identifier: comp.identifier,
+              title: comp.title,
+              brand: comp.brand,
+              productType: 'competitor',
+              parentOwnTitle: own.title,
+              pincodes: selectedPincodes,
+            });
+          }
+        }
+      }
+    }
+
+    return targets;
+  }, [products, selectedProductIds, selectedPincodes, targetMode, selectedPlatform]);
+
   // Recalculate quote whenever selection changes
   useEffect(() => {
-    if (selectedProductIds.length === 0 || selectedPincodes.length === 0) {
+    if (effectiveTargets.length === 0 || selectedPincodes.length === 0) {
       setQuote(null);
       return;
     }
@@ -73,20 +204,16 @@ export default function FetchPage() {
     const timer = setTimeout(async () => {
       setQuoteLoading(true);
       try {
-        const selectedTargets = products
-          .filter((p) => selectedProductIds.includes(p.id))
-          .map((p) => ({
-            productId: p.id,
-            marketplace: p.marketplace,
-            identifier: p.identifier,
-            pincodes: selectedPincodes,
-          }));
-
         const res = await fetch('/api/v1/quotes/scrape', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            targets: selectedTargets,
+            targets: effectiveTargets.map((t) => ({
+              productId: t.productId,
+              marketplace: t.marketplace,
+              identifier: t.identifier,
+              pincodes: t.pincodes,
+            })),
             includeReviews,
           }),
         });
@@ -103,7 +230,34 @@ export default function FetchPage() {
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [selectedProductIds, selectedPincodes, includeReviews, products]);
+  }, [effectiveTargets, selectedPincodes, includeReviews]);
+
+  // Handle Preset Changes
+  const applyPreset = (preset: 'essential' | 'full' | 'custom') => {
+    setAttributePreset(preset);
+    const updated: Record<string, boolean> = {};
+
+    if (preset === 'essential') {
+      AVAILABLE_ATTRIBUTES.forEach((a) => {
+        updated[a.id] = a.defaultIncluded;
+      });
+    } else if (preset === 'full') {
+      AVAILABLE_ATTRIBUTES.forEach((a) => {
+        updated[a.id] = true;
+      });
+    }
+    if (preset !== 'custom') {
+      setSelectedAttributes(updated);
+    }
+  };
+
+  const toggleAttribute = (id: string) => {
+    setAttributePreset('custom');
+    setSelectedAttributes((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
 
   const toggleProduct = (id: string) => {
     setSelectedProductIds((prev) =>
@@ -146,6 +300,8 @@ export default function FetchPage() {
           ) {
             clearInterval(pollTimer);
             setJobStarting(false);
+            // Load latest snapshots for live result table
+            fetchLatestResults();
           }
         }
       }, 1000);
@@ -155,15 +311,147 @@ export default function FetchPage() {
     }
   };
 
+  const fetchLatestResults = async () => {
+    try {
+      const res = await fetch('/api/v1/pricing/matrix');
+      const json = await res.json();
+      if (json.data?.rows) {
+        setLatestSnapshots(json.data.rows);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   return (
     <AppShell>
       <div className="space-y-6">
-        {/* Header */}
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Marketplace Scrape Job</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Configure target products, selected pincodes, and review the server-authoritative credit quote before executing.
-          </p>
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+              <span>Marketplace Scrape Engine</span>
+              <Badge variant="neutral" size="sm">Live Connected • 50x Batch</Badge>
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Select your scraping mode, target Indian pincodes, and toggle exact attributes to fetch for your products and competitors.
+            </p>
+          </div>
+
+          {/* Mode Switcher Tabs */}
+          <div className="inline-flex p-1 bg-slate-100 rounded-lg border border-slate-200 self-start sm:self-auto">
+            <button
+              onClick={() => setTargetMode('own')}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                targetMode === 'own'
+                  ? 'bg-white text-[#0052CC] shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <CheckSquare className="w-3.5 h-3.5" />
+              <span>My Products Only</span>
+            </button>
+            <button
+              onClick={() => setTargetMode('competitors')}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                targetMode === 'competitors'
+                  ? 'bg-white text-[#0052CC] shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>My Products + Competitors</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Platform Filter & Overview Bar */}
+        <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-700">Platform:</span>
+              <div className="inline-flex bg-slate-100 p-1 rounded-md border border-slate-200 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlatform('ALL')}
+                  className={`px-3 py-1 rounded transition-all ${
+                    selectedPlatform === 'ALL'
+                      ? 'bg-white text-[#0052CC] shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  All Platforms ({products.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlatform('AMAZON_IN')}
+                  className={`px-3 py-1 rounded transition-all flex items-center gap-1.5 ${
+                    selectedPlatform === 'AMAZON_IN'
+                      ? 'bg-white text-[#0052CC] shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>Amazon India</span>
+                  <span className="text-[10px] px-1.5 py-0.2 bg-amber-100 text-amber-900 rounded font-bold">
+                    {products.filter((p) => p.marketplace === 'AMAZON_IN').length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlatform('FLIPKART')}
+                  className={`px-3 py-1 rounded transition-all flex items-center gap-1.5 ${
+                    selectedPlatform === 'FLIPKART'
+                      ? 'bg-white text-[#0052CC] shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>Flipkart</span>
+                  <span className="text-[10px] px-1.5 py-0.2 bg-blue-100 text-blue-900 rounded font-bold">
+                    {products.filter((p) => p.marketplace === 'FLIPKART').length}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-slate-500">Live Provider:</span>
+              <span className="font-semibold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                High-Speed Crawl Engine (50x Concurrency)
+              </span>
+            </div>
+          </div>
+
+          {/* Quick Stats Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-2.5 bg-slate-50 rounded border border-slate-100">
+              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Target Products</span>
+              <span className="text-base font-bold text-slate-900">{effectiveTargets.length} Items</span>
+              <span className="text-[10px] text-slate-500 block">({targetMode === 'own' ? 'Own listings only' : 'Own + mapped comp'})</span>
+            </div>
+            <div className="p-2.5 bg-slate-50 rounded border border-slate-100">
+              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Selected Pincodes</span>
+              <span className="text-base font-bold text-slate-900">{selectedPincodes.length} Pincodes</span>
+              <span className="text-[10px] text-slate-500 block">({selectedPincodes.join(', ') || 'None'})</span>
+            </div>
+            <div className="p-2.5 bg-slate-50 rounded border border-slate-100">
+              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Quote Estimate</span>
+              <span className="text-base font-bold text-[#0052CC]">
+                {quoteLoading ? 'Calculating...' : quote ? `${quote.totalCredits} Credits` : '0 Credits'}
+              </span>
+              <span className="text-[10px] text-slate-500 block">({effectiveTargets.length * selectedPincodes.length} observation points)</span>
+            </div>
+            <div className="p-2.5 bg-blue-50/60 rounded border border-blue-200 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] text-blue-700 uppercase font-semibold block">Data Depth</span>
+                <span className="text-xs font-bold text-blue-900">
+                  {includeReviews ? '2x Depth (+Reviews)' : 'Core Pricing & Stock'}
+                </span>
+                <span className="text-[10px] text-blue-600 block">
+                  {includeReviews ? 'Author, date, text, sentiment' : 'Price, MRP, stock, seller'}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Live Job Execution Status Card (if active) */}
@@ -179,7 +467,7 @@ export default function FetchPage() {
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Job {activeJob.id}</h3>
                   <div className="text-[11px] text-slate-500">
-                    Status: <span className="font-semibold uppercase">{activeJob.status}</span>
+                    Status: <span className="font-semibold uppercase">{activeJob.status}</span> • Concurrency: 50 Workers
                   </div>
                 </div>
               </div>
@@ -200,7 +488,7 @@ export default function FetchPage() {
             <div>
               <div className="flex justify-between text-xs text-slate-600 mb-1">
                 <span>
-                  Completed: {activeJob.successCount + activeJob.failureCount} / {activeJob.uniqueTargetCount} targets
+                  Processed: {activeJob.successCount + activeJob.failureCount} / {activeJob.uniqueTargetCount} targets
                 </span>
                 <span className="font-semibold">
                   {Math.round(
@@ -224,13 +512,13 @@ export default function FetchPage() {
             {/* Target Breakdown */}
             <div className="grid grid-cols-3 gap-3 text-center text-xs">
               <div className="bg-slate-50 p-2.5 rounded border border-slate-200">
-                <span className="text-[11px] text-slate-500 block">Succeeded & Billed</span>
+                <span className="text-[11px] text-slate-500 block">Succeeded & Stored</span>
                 <span className="text-sm font-bold text-emerald-600">
                   {activeJob.successCount} targets ({activeJob.creditsSettled} cr)
                 </span>
               </div>
               <div className="bg-slate-50 p-2.5 rounded border border-slate-200">
-                <span className="text-[11px] text-slate-500 block">Failed / Released</span>
+                <span className="text-[11px] text-slate-500 block">Failed / Refunded</span>
                 <span className="text-sm font-bold text-amber-600">
                   {activeJob.failureCount} targets ({activeJob.creditsReleased} cr returned)
                 </span>
@@ -247,7 +535,7 @@ export default function FetchPage() {
               <div className="pt-2 flex justify-end gap-3">
                 <Link
                   href="/dashboard/matrix"
-                  className="px-4 py-2 bg-[#0052CC] hover:bg-[#0747A6] text-white text-xs font-semibold rounded"
+                  className="px-4 py-2 bg-[#0052CC] hover:bg-[#0747A6] text-white text-xs font-semibold rounded shadow-xs"
                 >
                   View in Price Intelligence Matrix &rarr;
                 </Link>
@@ -258,16 +546,91 @@ export default function FetchPage() {
 
         {/* Configuration Columns */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Column 1 & 2: Target Selection */}
-          <div className="lg:col-span-2 space-y-4">
-            {/* Products Selection */}
-            <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold text-slate-900">Select Products to Scrape</h3>
-                <div className="text-xs text-slate-500">
+          {/* Column 1 & 2: Target Selection & Attribute Selector */}
+          <div className="lg:col-span-2 space-y-5">
+            {/* 1. Attribute Selector Controls */}
+            <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <Sliders className="w-4 h-4 text-[#0052CC]" />
+                  <h3 className="text-sm font-bold text-slate-900">Attribute Selection (What to Scrape)</h3>
+                </div>
+
+                {/* Presets */}
+                <div className="flex items-center gap-1.5 text-xs">
+                  <span className="text-slate-400 text-[11px]">Presets:</span>
                   <button
-                    onClick={() => setSelectedProductIds(products.map((p) => p.id))}
-                    className="text-[#0052CC] hover:underline mr-2"
+                    onClick={() => applyPreset('essential')}
+                    className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-colors ${
+                      attributePreset === 'essential'
+                        ? 'bg-[#DEEBFF] text-[#0052CC]'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Essential Pricing
+                  </button>
+                  <button
+                    onClick={() => applyPreset('full')}
+                    className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-colors ${
+                      attributePreset === 'full'
+                        ? 'bg-[#DEEBFF] text-[#0052CC]'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Full Intelligence
+                  </button>
+                </div>
+              </div>
+
+              {/* Attributes Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                {AVAILABLE_ATTRIBUTES.map((attr) => {
+                  const isChecked = !!selectedAttributes[attr.id];
+                  return (
+                    <label
+                      key={attr.id}
+                      onClick={() => toggleAttribute(attr.id)}
+                      className={`p-2 rounded-md border text-xs cursor-pointer flex items-start gap-2 transition-all ${
+                        isChecked
+                          ? 'border-[#0052CC]/50 bg-[#DEEBFF]/20 text-slate-900'
+                          : 'border-slate-200 bg-white text-slate-400 hover:border-slate-300'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => {}}
+                        className="mt-0.5 rounded text-[#0052CC] focus:ring-0"
+                      />
+                      <div className="min-w-0">
+                        <span className="font-semibold block truncate leading-tight text-[12px]">{attr.label}</span>
+                        <span className="text-[10px] text-slate-500 block truncate mt-0.5">
+                          {attr.description}
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Target Product Selection */}
+            <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-4">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {targetMode === 'own' ? 'Select Own Catalog Products' : 'Select Own Products (Auto-maps Competitors)'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {targetMode === 'own'
+                      ? 'Scraping will only run against your own selected ASINs/FSNs.'
+                      : 'Each selected product will automatically include all mapped competitor listings.'}
+                  </p>
+                </div>
+                <div className="text-xs text-slate-500 shrink-0">
+                  <button
+                    onClick={() => setSelectedProductIds(displayedProducts.map((p) => p.id))}
+                    className="text-[#0052CC] hover:underline mr-2 font-semibold"
                   >
                     Select All
                   </button>
@@ -281,37 +644,71 @@ export default function FetchPage() {
                 </div>
               </div>
 
-              {products.length === 0 ? (
+              {displayedProducts.length === 0 ? (
                 <div className="text-center py-6 text-xs text-slate-400">
-                  No products in catalog. Please add products first.
+                  No products in catalog. Please add products in the Catalog tab first.
                 </div>
               ) : (
-                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
-                  {products.map((p) => {
+                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                  {displayedProducts.map((p) => {
                     const isSelected = selectedProductIds.includes(p.id);
+                    const compCount = p.competitors ? p.competitors.length : p.competitorsCount || 0;
+
                     return (
                       <div
                         key={p.id}
-                        onClick={() => toggleProduct(p.id)}
-                        className={`py-2 px-3 flex items-center justify-between text-xs cursor-pointer rounded transition-colors ${
-                          isSelected ? 'bg-[#DEEBFF]/30 font-medium' : 'hover:bg-slate-50'
+                        className={`py-2.5 px-3 rounded-lg transition-colors ${
+                          isSelected ? 'bg-[#DEEBFF]/30' : 'hover:bg-slate-50'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => {}}
-                            className="rounded text-[#0052CC] focus:ring-0"
-                          />
-                          <Badge variant={p.marketplace === 'AMAZON_IN' ? 'amazon' : 'flipkart'} size="sm">
-                            {p.marketplace === 'AMAZON_IN' ? 'Amazon (5cr)' : 'Flipkart (1cr)'}
-                          </Badge>
-                          <span className="truncate text-slate-800">{p.title}</span>
+                        <div
+                          onClick={() => toggleProduct(p.id)}
+                          className="flex items-center justify-between text-xs cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => {}}
+                              className="rounded text-[#0052CC] focus:ring-0"
+                            />
+                            <Badge variant={p.marketplace === 'AMAZON_IN' ? 'amazon' : 'flipkart'} size="sm">
+                              {p.marketplace === 'AMAZON_IN' ? 'Amazon' : 'Flipkart'}
+                            </Badge>
+                            <span className="truncate font-semibold text-slate-800">{p.title}</span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {targetMode === 'competitors' && (
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
+                                {compCount} comp{compCount === 1 ? '' : 's'}
+                              </span>
+                            )}
+                            <span className="font-mono text-[11px] text-slate-500">{p.identifier}</span>
+                          </div>
                         </div>
-                        <span className="font-mono text-[11px] text-slate-500 shrink-0">
-                          {p.identifier}
-                        </span>
+
+                        {/* If in Competitors mode and mapped competitors exist, preview them */}
+                        {targetMode === 'competitors' && isSelected && p.competitors && p.competitors.length > 0 && (
+                          <div className="ml-7 mt-2 pt-2 border-t border-slate-200/60 space-y-1">
+                            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+                              Mapped Competitor Targets (Included):
+                            </span>
+                            {p.competitors.map((c: any) => (
+                              <div
+                                key={c.id}
+                                className="flex items-center justify-between text-[11px] text-slate-600 py-0.5"
+                              >
+                                <div className="flex items-center gap-1.5 truncate">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                                  <span className="truncate">{c.title || c.identifier}</span>
+                                </div>
+                                <span className="font-mono text-[10px] text-slate-400 shrink-0 ml-2">
+                                  {c.marketplace.includes('AMAZON') ? 'Amazon' : 'Flipkart'}: {c.identifier}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -319,13 +716,13 @@ export default function FetchPage() {
               )}
             </div>
 
-            {/* Pincode Selection */}
+            {/* 3. Pincode Selection */}
             <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-4">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Select Target Indian Pincodes</h3>
                   <p className="text-[11px] text-slate-500">
-                    Each pincode is a billable dimension if scraped separately.
+                    Pricing, BuyBox winners, and delivery promises vary by pincode.
                   </p>
                 </div>
                 <Link
@@ -336,7 +733,7 @@ export default function FetchPage() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {pincodes.map((pin) => {
                   const isSelected = selectedPincodes.includes(pin.pincode);
                   return (
@@ -353,47 +750,54 @@ export default function FetchPage() {
                         <span className="font-mono font-bold">{pin.pincode}</span>
                         {pin.isDefault && <Badge size="sm">Default</Badge>}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-1 truncate">{pin.label}</div>
+                      <div className="text-[11px] text-slate-500 mt-1 truncate">{pin.label || 'Indian City'}</div>
                     </div>
                   );
                 })}
               </div>
             </div>
 
-            {/* Optional Reviews toggle */}
+            {/* 4. Optional Reviews Ingestion */}
             <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-4 flex items-center justify-between text-xs">
               <div>
-                <span className="font-bold text-slate-900 block">Collect Customer Reviews (+2 cr/target)</span>
+                <span className="font-bold text-slate-900 block">Collect Real Customer Reviews (+2 cr/target)</span>
                 <span className="text-[11px] text-slate-500">
-                  Ingests latest reviews and AI sentiment tags for our own products.
+                  Ingests latest reviews, reviewer comments, and auto-detects sentiment tags.
                 </span>
               </div>
               <input
                 type="checkbox"
                 checked={includeReviews}
                 onChange={(e) => setIncludeReviews(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0052CC]"
+                className="w-4 h-4 rounded text-[#0052CC] cursor-pointer"
               />
             </div>
           </div>
 
-          {/* Column 3: Authoritative Quote Breakdown */}
+          {/* Column 3: Server Quote Breakdown & Execution */}
           <div className="space-y-4">
             <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5">
               <h3 className="text-sm font-bold text-slate-900 mb-3 pb-2 border-b border-slate-100 flex items-center justify-between">
                 <span>Credit Cost Quote</span>
-                <Badge variant="neutral" size="sm">v1.0 Rate Card</Badge>
+                <Badge variant="neutral" size="sm">High Concurrency Engine</Badge>
               </h3>
 
               {quoteLoading ? (
-                <div className="py-8 text-center text-xs text-slate-400">
-                  Calculating quote & deduplicating targets...
+                <div className="py-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                  <RefreshCw className="w-4 h-4 animate-spin text-[#0052CC]" />
+                  <span>Calculating quote & targets...</span>
                 </div>
               ) : quote ? (
                 <div className="space-y-3 text-xs">
                   <div className="flex justify-between text-slate-600">
-                    <span>Unique Scraping Targets</span>
-                    <span className="font-semibold text-slate-900">{quote.totalUniqueTargets}</span>
+                    <span>Total Scrape Targets</span>
+                    <span className="font-semibold text-slate-900">{effectiveTargets.length * selectedPincodes.length}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500 text-[11px] pl-2">
+                    <span>Selected Mode:</span>
+                    <span className="font-semibold text-slate-700">
+                      {targetMode === 'own' ? 'My Products Only' : 'Products + Competitors'}
+                    </span>
                   </div>
                   <div className="flex justify-between text-slate-500 text-[11px] pl-2">
                     <span>Amazon ({quote.marketplaceBreakdown.amazonCount} @ 5 cr)</span>
@@ -449,20 +853,26 @@ export default function FetchPage() {
                   )}
 
                   <div className="pt-3">
-                    <button
-                      onClick={handleStartJob}
-                      disabled={jobStarting || quote.shortfallCredits > 0 || quote.totalUniqueTargets === 0}
-                      className="w-full py-2.5 bg-[#0052CC] hover:bg-[#0747A6] disabled:opacity-50 text-white font-bold rounded shadow-xs text-xs flex items-center justify-center gap-2 transition-colors"
-                    >
-                      {jobStarting ? (
-                        <span>Queueing and Reserving...</span>
-                      ) : (
-                        <>
-                          <Play className="w-3.5 h-3.5 fill-white" />
-                          <span>Reserve {quote.creditsRequired} Credits & Start Fetch</span>
-                        </>
-                      )}
-                    </button>
+                    {userRole === 'viewer' ? (
+                      <div className="p-3 bg-slate-100 border border-slate-200 rounded text-slate-700 text-xs">
+                        <strong>Reviewer Mode:</strong> You have read-only access. Only Admins and Editors can trigger scrape jobs and reserve credits.
+                      </div>
+                    ) : (
+                      <button
+                        onClick={handleStartJob}
+                        disabled={jobStarting || quote.shortfallCredits > 0 || effectiveTargets.length === 0}
+                        className="w-full py-2.5 bg-[#0052CC] hover:bg-[#0747A6] disabled:opacity-50 text-white font-bold rounded shadow-xs text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      >
+                        {jobStarting ? (
+                          <span>Queueing and Reserving...</span>
+                        ) : (
+                          <>
+                            <Play className="w-3.5 h-3.5 fill-white" />
+                            <span>Reserve {quote.creditsRequired} Credits & Start Fetch</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -472,14 +882,25 @@ export default function FetchPage() {
               )}
             </div>
 
-            {/* Non-negotiable Guarantee Note */}
+            {/* 50-Concurrent Batch Notice */}
+            <div className="p-3.5 bg-blue-50/60 border border-blue-200/80 rounded-lg text-[11px] text-blue-900 space-y-1.5">
+              <div className="font-bold flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#0052CC]" />
+                <span>50-Worker High Concurrency</span>
+              </div>
+              <p className="text-blue-800/80">
+                Jobs run with up to 50 concurrent requests simultaneously, scraping large catalogs and competitor ASINs in seconds.
+              </p>
+            </div>
+
+            {/* Zero Charge Guarantee */}
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-600 space-y-1.5">
               <div className="font-bold text-slate-800 flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Zero Charge on Failed Fetches</span>
+                <span>Zero Charge on Failed Targets</span>
               </div>
               <p>
-                Credits are reserved atomically before work starts. If a marketplace fails to respond or an item is unavailable, reserved credits are immediately released back to your wallet.
+                Credits are reserved atomically. If any marketplace listing fails to respond or is unavailable, reserved credits are immediately released back to your wallet.
               </p>
             </div>
           </div>
@@ -496,4 +917,3 @@ export default function FetchPage() {
     </AppShell>
   );
 }
-

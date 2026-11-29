@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, Lock, Mail, User, Building, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { EmailDivider, GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { googleAuthErrorMessage } from '@/lib/google-auth-errors';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export default function SignupPage() {
   return (
@@ -62,12 +63,9 @@ function SignupForm() {
   return (
     <div className="min-h-screen bg-[#F4F5F7] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="inline-flex items-center gap-2 mb-4">
-          <div className="w-10 h-10 rounded-lg bg-[#0052CC] text-white flex items-center justify-center font-bold text-base tracking-tighter">
-            MP
-          </div>
-          <span className="font-extrabold text-xl text-slate-900 tracking-tight">MarketPulse AI</span>
-        </Link>
+        <div className="flex justify-center mb-4">
+          <BrandLogo size="lg" href="/" />
+        </div>
         <h2 className="text-xl font-bold text-slate-900 tracking-tight">
           Create your account & workspace
         </h2>

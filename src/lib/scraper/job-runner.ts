@@ -1,6 +1,7 @@
 import { prisma } from '../prisma';
 import { atomicReserveCredits, atomicSettleAndRelease } from '../billing/wallet';
 import { defaultScraperProvider, ScraperTarget } from './adapter';
+import { runConcurrentBatch } from './scrapingbee-adapter';
 import { evaluateRulesForWorkspace } from '../actions/rules-engine';
 
 export interface CreateJobInput {
@@ -123,7 +124,8 @@ export async function executeScrapeJobAsync(jobId: string) {
   let failureCount = 0;
   let totalCreditsSettled = 0;
 
-  for (const item of job.items) {
+  // Process up to 50 scrape targets concurrently in parallel
+  await runConcurrentBatch(job.items, 50, async (item) => {
     const startTime = Date.now();
     try {
       // Update item to running
@@ -146,7 +148,7 @@ export async function executeScrapeJobAsync(jobId: string) {
       await prisma.providerAttempt.create({
         data: {
           jobItemId: item.id,
-          provider: defaultScraperProvider.providerId,
+          provider: (defaultScraperProvider.providerId || 'builtin').slice(0, 64),
           attemptNumber: 1,
           status: 'SUCCESS',
           httpStatus: 200,
@@ -155,24 +157,24 @@ export async function executeScrapeJobAsync(jobId: string) {
         },
       });
 
-      // 2. Persist price snapshot
+      // 2. Persist price snapshot with safe column limits
       await prisma.priceSnapshot.create({
         data: {
           workspaceId: item.workspaceId,
           productId: item.productId,
-          marketplace: item.marketplace,
-          identifier: item.identifier,
-          pincode: item.pincode,
+          marketplace: item.marketplace.slice(0, 32),
+          identifier: item.identifier.slice(0, 64),
+          pincode: item.pincode.slice(0, 6),
           sellingPriceMinor: scrapeResult.sellingPriceMinor,
           mrpMinor: scrapeResult.mrpMinor,
           discountPct: scrapeResult.discountPct,
           rating: scrapeResult.rating,
           reviewCount: scrapeResult.reviewCount,
-          availabilityStatus: scrapeResult.availabilityStatus,
-          sellerName: scrapeResult.sellerName,
-          buyboxStatus: scrapeResult.buyboxStatus,
-          providerId: scrapeResult.providerId,
-          jobId: job.id,
+          availabilityStatus: (scrapeResult.availabilityStatus || 'IN_STOCK').slice(0, 32),
+          sellerName: scrapeResult.sellerName ? scrapeResult.sellerName.slice(0, 255) : null,
+          buyboxStatus: (scrapeResult.buyboxStatus || 'UNKNOWN').slice(0, 32),
+          providerId: (scrapeResult.providerId || 'scrapingbee').slice(0, 64),
+          jobId: job.id ? job.id.slice(0, 128) : null,
           capturedAt: scrapeResult.capturedAt,
         },
       });
@@ -184,26 +186,26 @@ export async function executeScrapeJobAsync(jobId: string) {
             where: {
               workspaceId_marketplace_reviewIdentifier: {
                 workspaceId: item.workspaceId,
-                marketplace: item.marketplace,
-                reviewIdentifier: rev.reviewIdentifier,
+                marketplace: item.marketplace.slice(0, 32),
+                reviewIdentifier: rev.reviewIdentifier.slice(0, 128),
               },
             },
             update: {
               rating: rev.rating,
-              title: rev.title,
+              title: rev.title ? rev.title.slice(0, 512) : null,
               content: rev.content,
-              sentimentTag: rev.sentimentTag,
+              sentimentTag: rev.sentimentTag ? rev.sentimentTag.slice(0, 32) : null,
               scrapedAt: new Date(),
             },
             create: {
               workspaceId: item.workspaceId,
               productId: item.productId,
-              marketplace: item.marketplace,
-              reviewIdentifier: rev.reviewIdentifier,
+              marketplace: item.marketplace.slice(0, 32),
+              reviewIdentifier: rev.reviewIdentifier.slice(0, 128),
               rating: rev.rating,
-              title: rev.title,
+              title: rev.title ? rev.title.slice(0, 512) : null,
               content: rev.content,
-              sentimentTag: rev.sentimentTag,
+              sentimentTag: rev.sentimentTag ? rev.sentimentTag.slice(0, 32) : null,
               verifiedPurchase: true,
               reviewDate: new Date(),
             },
@@ -231,7 +233,7 @@ export async function executeScrapeJobAsync(jobId: string) {
       await prisma.providerAttempt.create({
         data: {
           jobItemId: item.id,
-          provider: defaultScraperProvider.providerId,
+          provider: (defaultScraperProvider.providerId || 'builtin').slice(0, 64),
           attemptNumber: 1,
           status: 'FAILED',
           httpStatus: 500,
@@ -246,13 +248,13 @@ export async function executeScrapeJobAsync(jobId: string) {
         data: {
           status: 'failed',
           errorCode: 'FETCH_FAILED',
-          errorMessageSafe: err.message || 'Scraper failed to retrieve data',
+          errorMessageSafe: err.message ? String(err.message).slice(0, 512) : 'Scraper failed to retrieve data',
           creditsSettled: 0,
           completedAt: new Date(),
         },
       });
     }
-  }
+  });
 
   // 4. Settle billable credits and release unused credits
   const settlementResult = await atomicSettleAndRelease({

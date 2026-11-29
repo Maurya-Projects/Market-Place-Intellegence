@@ -21,6 +21,14 @@ export interface NormalizedScrapeResult {
   reviewCount: number;
   capturedAt: Date;
   providerId: string;
+  deliveryDetails?: string | null;
+  sellerRating?: string | null;
+  starDistribution?: Record<1 | 2 | 3 | 4 | 5, number> | null;
+  isPrime?: boolean | null;
+  images?: string[];
+  productOverview?: string[] | null;
+  warrantyDetails?: string | null;
+  description?: string | null;
   reviews?: Array<{
     reviewIdentifier: string;
     rating: number;
@@ -153,10 +161,37 @@ export class BuiltinScraperProvider implements IScraperProvider {
       reviewCount,
       capturedAt: new Date(),
       providerId: this.providerId,
+      deliveryDetails: `Delivery to ${target.pincode} in 2-3 business days`,
+      sellerRating: '4.3 (1,240 ratings)',
+      starDistribution: { 1: 5, 2: 7, 3: 12, 4: 26, 5: 50 },
+      isPrime: isAmazon,
+      images: [],
+      productOverview: ['Genuine Indian Retail Stock', 'Standard Manufacturer Warranty'],
       reviews: sampleReviews,
     };
   }
 }
 
-export const defaultScraperProvider = new BuiltinScraperProvider();
+import { ScrapingBeeProvider } from './scrapingbee-adapter';
+
+let providerInstance: IScraperProvider | null = null;
+
+export const defaultScraperProvider: IScraperProvider = {
+  get providerId() {
+    return (providerInstance ??= new ScrapingBeeProvider()).providerId;
+  },
+  validateTarget(target: ScraperTarget) {
+    return (providerInstance ??= new ScrapingBeeProvider()).validateTarget(target);
+  },
+  fetchProduct(target: ScraperTarget, options?: { includeReviews?: boolean }) {
+    return (providerInstance ??= new ScrapingBeeProvider()).fetchProduct(target, options);
+  },
+  healthCheck() {
+    return (providerInstance ??= new ScrapingBeeProvider()).healthCheck();
+  },
+};
+
+export { ScrapingBeeProvider };
+
+
 

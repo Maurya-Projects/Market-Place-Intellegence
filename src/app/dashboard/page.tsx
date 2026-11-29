@@ -15,8 +15,10 @@ import {
   CheckCircle,
   ExternalLink,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { CheckoutModal } from '@/components/billing/CheckoutModal';
+import { DynamicFeatureShowcase } from '@/components/dashboard/DynamicFeatureShowcase';
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState<boolean>(true);
@@ -162,6 +164,22 @@ export default function DashboardPage() {
               </Link>
             </div>
           </div>
+        </div>
+
+        {/* Dynamic Animated Feature Showcase (User Request: Animated Moving Feature Cards inside Dashboard) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#0052CC]" />
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                Platform Intelligence Showcase & Live Capabilities
+              </h2>
+            </div>
+            <span className="text-[11px] text-slate-400 hidden sm:inline">
+              Auto-advancing feature walkthrough • Hover to inspect
+            </span>
+          </div>
+          <DynamicFeatureShowcase theme="light" />
         </div>
 
         {/* Revenue Action Center Highlights */}

@@ -93,6 +93,11 @@ export async function DELETE(
     if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
 
     const { id } = await params;
+    // Workspace tenant isolation — verify ownership before mutating
+    const existing = await prisma.product.findUnique({ where: { id } });
+    if (!existing || existing.workspaceId !== auth.workspace.id) {
+      return NextResponse.json({ error: { message: 'Product not found' } }, { status: 404 });
+    }
     // Archive by default as per PRD Section 11.2
     const archived = await prisma.product.update({
       where: { id },

@@ -124,13 +124,14 @@ export async function getAuthContext(req?: NextRequest) {
 
 export function roleAllows(
   userRole: string,
-  minRole: 'viewer' | 'analyst' | 'admin' | 'owner' | 'platform_admin'
+  minRole: 'viewer' | 'editor' | 'analyst' | 'admin' | 'owner' | 'platform_admin'
 ): boolean {
   if (userRole === 'platform_admin') return true;
 
   const hierarchy: Record<string, number> = {
     viewer: 1,
     analyst: 2,
+    editor: 2,
     admin: 3,
     owner: 4,
     platform_admin: 5,
