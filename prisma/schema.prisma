@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ----------------------------------------------------
@@ -12,13 +13,13 @@ datasource db {
 // ----------------------------------------------------
 
 model Workspace {
-  id              String            @id @default(uuid())
-  name            String
-  slug            String            @unique
-  ownerUserId     String
-  defaultCurrency String            @default("INR")
-  timezone        String            @default("Asia/Kolkata")
-  status          String            @default("active")
+  id              String            @id @default(uuid()) @db.Uuid
+  name            String            @db.VarChar(255)
+  slug            String            @unique @db.VarChar(100)
+  ownerUserId     String            @db.Uuid
+  defaultCurrency String            @default("INR") @db.VarChar(3)
+  timezone        String            @default("Asia/Kolkata") @db.VarChar(64)
+  status          String            @default("active") @db.VarChar(32)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
@@ -43,14 +44,14 @@ model Workspace {
 }
 
 model User {
-  id              String            @id @default(uuid())
-  email           String            @unique
-  name            String
-  passwordHash    String?
-  googleSub       String?           @unique
-  role            String            @default("user") // "platform_admin" or "user"
+  id              String            @id @default(uuid()) @db.Uuid
+  email           String            @unique @db.VarChar(320)
+  name            String            @db.VarChar(255)
+  passwordHash    String?           @db.VarChar(255)
+  googleSub       String?           @unique @db.VarChar(255)
+  role            String            @default("user") @db.VarChar(32) // "platform_admin" or "user"
   emailVerifiedAt DateTime?
-  status          String            @default("active")
+  status          String            @default("active") @db.VarChar(32)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
@@ -58,11 +59,11 @@ model User {
 }
 
 model WorkspaceMember {
-  id          String    @id @default(uuid())
-  workspaceId String
-  userId      String
-  role        String    @default("analyst") // "owner", "admin", "analyst", "viewer"
-  invitedBy   String?
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @db.Uuid
+  userId      String    @db.Uuid
+  role        String    @default("analyst") @db.VarChar(32) // "owner", "admin", "analyst", "viewer"
+  invitedBy   String?   @db.Uuid
   joinedAt    DateTime  @default(now())
 
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -72,23 +73,23 @@ model WorkspaceMember {
 }
 
 model Product {
-  id             String              @id @default(uuid())
-  workspaceId    String
-  marketplace    String              // "AMAZON_IN", "FLIPKART"
-  identifier     String              // ASIN (e.g. B08N5WRWNW) or FSN (e.g. MOBFWQ6B8GZ7Y9PZ)
-  productUrl     String?
-  title          String
-  brand          String?
-  sku            String?
-  productGroup   String?
-  productType    String              @default("own") // "own" or "competitor"
+  id                    String              @id @default(uuid()) @db.Uuid
+  workspaceId           String              @db.Uuid
+  marketplace           String              @db.VarChar(32) // "AMAZON_IN", "FLIPKART"
+  identifier            String              @db.VarChar(64) // ASIN / FSN
+  productUrl            String?             @db.VarChar(2048)
+  title                 String              @db.VarChar(512)
+  brand                 String?             @db.VarChar(255)
+  sku                   String?             @db.VarChar(128)
+  productGroup          String?             @db.VarChar(128)
+  productType           String              @default("own") @db.VarChar(32) // "own" or "competitor"
   targetPriceFloorMinor Int?
   targetPriceCeilMinor  Int?
-  tags           String?
-  status         String              @default("active") // "active", "archived"
-  createdBy      String
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  tags                  String?             @db.VarChar(512)
+  status                String              @default("active") @db.VarChar(32) // "active", "archived"
+  createdBy             String              @db.Uuid
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 
   workspace      Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   snapshots      PriceSnapshot[]
@@ -102,12 +103,12 @@ model Product {
 }
 
 model CompetitorMapping {
-  id                  String    @id @default(uuid())
-  workspaceId         String
-  ourProductId        String
-  competitorProductId String
-  competitorBrand     String?
-  status              String    @default("active")
+  id                  String    @id @default(uuid()) @db.Uuid
+  workspaceId         String    @db.Uuid
+  ourProductId        String    @db.Uuid
+  competitorProductId String    @db.Uuid
+  competitorBrand     String?   @db.VarChar(255)
+  status              String    @default("active") @db.VarChar(32)
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
@@ -119,12 +120,12 @@ model CompetitorMapping {
 }
 
 model Pincode {
-  id          String    @id @default(uuid())
-  workspaceId String
-  pincode     String    // 6 digit PIN
-  label       String?
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @db.Uuid
+  pincode     String    @db.VarChar(6) // 6 digit PIN
+  label       String?   @db.VarChar(128)
   isDefault   Boolean   @default(false)
-  status      String    @default("active")
+  status      String    @default("active") @db.VarChar(32)
   createdAt   DateTime  @default(now())
 
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -133,25 +134,25 @@ model Pincode {
 }
 
 model PriceSnapshot {
-  id                 String    @id @default(uuid())
-  workspaceId        String
-  productId          String
-  marketplace        String
-  identifier         String
-  pincode            String
+  id                 String    @id @default(uuid()) @db.Uuid
+  workspaceId        String    @db.Uuid
+  productId          String    @db.Uuid
+  marketplace        String    @db.VarChar(32)
+  identifier         String    @db.VarChar(64)
+  pincode            String    @db.VarChar(6)
   sellingPriceMinor  Int
   mrpMinor           Int
-  currency           String    @default("INR")
+  currency           String    @default("INR") @db.VarChar(3)
   discountPct        Int       @default(0)
   rating             Float     @default(0.0)
   reviewCount        Int       @default(0)
-  availabilityStatus String    // "IN_STOCK", "OUT_OF_STOCK", "LIMITED_STOCK"
-  sellerName         String?
-  buyboxStatus       String?   // "WON", "LOST", "UNKNOWN"
+  availabilityStatus String    @db.VarChar(32) // "IN_STOCK", "OUT_OF_STOCK", "LIMITED_STOCK"
+  sellerName         String?   @db.VarChar(255)
+  buyboxStatus       String?   @db.VarChar(32) // "WON", "LOST", "UNKNOWN"
   capturedAt         DateTime  @default(now())
-  providerId         String    @default("builtin")
-  jobId              String?
-  outcome            String    @default("SUCCESS")
+  providerId         String    @default("builtin") @db.VarChar(64)
+  jobId              String?   @db.VarChar(128)
+  outcome            String    @default("SUCCESS") @db.VarChar(32)
 
   workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   product            Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -161,18 +162,18 @@ model PriceSnapshot {
 }
 
 model CustomerReview {
-  id                String    @id @default(uuid())
-  workspaceId       String
-  productId         String
-  marketplace       String
-  reviewIdentifier  String
+  id                String    @id @default(uuid()) @db.Uuid
+  workspaceId       String    @db.Uuid
+  productId         String    @db.Uuid
+  marketplace       String    @db.VarChar(32)
+  reviewIdentifier  String    @db.VarChar(128)
   rating            Int       // 1 - 5
-  title             String?
-  content           String
+  title             String?   @db.VarChar(512)
+  content           String    @db.Text
   verifiedPurchase  Boolean?  @default(true)
   reviewDate        DateTime?
-  productAttributes String?
-  sentimentTag      String?   // "POSITIVE", "NEUTRAL", "NEGATIVE"
+  productAttributes String?   @db.Text
+  sentimentTag      String?   @db.VarChar(32) // "POSITIVE", "NEUTRAL", "NEGATIVE"
   scrapedAt         DateTime  @default(now())
 
   workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -186,8 +187,8 @@ model CustomerReview {
 // ----------------------------------------------------
 
 model Wallet {
-  id               String         @id @default(uuid())
-  workspaceId      String         @unique
+  id               String         @id @default(uuid()) @db.Uuid
+  workspaceId      String         @unique @db.Uuid
   availableCredits Int            @default(0)
   reservedCredits  Int            @default(0)
   createdAt        DateTime       @default(now())
@@ -198,18 +199,18 @@ model Wallet {
 }
 
 model CreditLedger {
-  id             String    @id @default(uuid())
-  workspaceId    String
-  walletId       String
-  entryType      String    // "purchase", "subscription_grant", "promotional_grant", "reservation", "settlement", "release", "refund", "expiry", "admin_adjustment"
+  id             String    @id @default(uuid()) @db.Uuid
+  workspaceId    String    @db.Uuid
+  walletId       String    @db.Uuid
+  entryType      String    @db.VarChar(64)
   amount         Int       // signed integer: +crediting, -debiting
   balanceAfter   Int
-  referenceType  String    // "payment", "order", "job", "subscription", "admin_case"
-  referenceId    String
-  idempotencyKey String    @unique
-  description    String
-  metadata       String?   // JSON string
-  createdBy      String    // "user:<id>" or "system" or "webhook"
+  referenceType  String    @db.VarChar(64)
+  referenceId    String    @db.VarChar(128)
+  idempotencyKey String    @unique @db.VarChar(128)
+  description    String    @db.VarChar(512)
+  metadata       String?   @db.Text // JSON string
+  createdBy      String    @db.VarChar(128) // "user:<id>" or "system" or "webhook"
   createdAt      DateTime  @default(now())
 
   workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -219,13 +220,14 @@ model CreditLedger {
 }
 
 model CreditReservation {
-  id              String    @id @default(uuid())
-  workspaceId     String
-  jobId           String    @unique
+  id              String    @id @default(uuid()) @db.Uuid
+  workspaceId     String    @db.Uuid
+  // Business job key from job-runner (job_<ts>_<rand>), not ScrapeJob.id UUID
+  jobId           String    @unique @db.VarChar(128)
   creditsReserved Int
   creditsSettled  Int       @default(0)
   creditsReleased Int       @default(0)
-  status          String    @default("active") // "active", "settled", "released", "partial"
+  status          String    @default("active") @db.VarChar(32)
   expiresAt       DateTime
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -234,25 +236,25 @@ model CreditReservation {
 }
 
 model PriceList {
-  id            String       @id @default(uuid())
-  name          String
-  version       String       @unique
-  currency      String       @default("INR")
+  id            String       @id @default(uuid()) @db.Uuid
+  name          String       @db.VarChar(255)
+  version       String       @unique @db.VarChar(32)
+  currency      String       @default("INR") @db.VarChar(3)
   effectiveFrom DateTime     @default(now())
   effectiveTo   DateTime?
-  status        String       @default("active")
+  status        String       @default("active") @db.VarChar(32)
   createdAt     DateTime     @default(now())
 
   rates         CreditRate[]
 }
 
 model CreditRate {
-  id                        String    @id @default(uuid())
-  priceListId               String
-  marketplace               String    // "AMAZON_IN", "FLIPKART", "ALL"
-  requestType               String    // "PRODUCT_FETCH", "REVIEW_FETCH"
+  id                        String    @id @default(uuid()) @db.Uuid
+  priceListId               String    @db.Uuid
+  marketplace               String    @db.VarChar(32)
+  requestType               String    @db.VarChar(32)
   pincodeMultiplier         Float     @default(1.0)
-  creditsPerTarget          Int       // Amazon: 5, Flipkart: 1
+  creditsPerTarget          Int
   providerCostEstimateMinor Int       @default(0)
   active                    Boolean   @default(true)
 
@@ -260,26 +262,26 @@ model CreditRate {
 }
 
 model CreditPack {
-  id          String   @id @default(uuid())
-  name        String
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(128)
   credits     Int
-  priceMinor  Int      // in Paise (e.g. 19900 = ₹199.00)
-  currency    String   @default("INR")
+  priceMinor  Int      // paise
+  currency    String   @default("INR") @db.VarChar(3)
   active      Boolean  @default(true)
   sortOrder   Int      @default(0)
-  description String?
+  description String?  @db.VarChar(512)
   createdAt   DateTime @default(now())
 }
 
 model Plan {
-  id              String         @id @default(uuid())
-  name            String
-  priceMinor      Int            // in Paise (e.g. 149900 = ₹1,499.00)
-  currency        String         @default("INR")
-  billingInterval String         @default("monthly")
+  id              String         @id @default(uuid()) @db.Uuid
+  name            String         @db.VarChar(128)
+  priceMinor      Int            // paise
+  currency        String         @default("INR") @db.VarChar(3)
+  billingInterval String         @default("monthly") @db.VarChar(32)
   includedCredits Int            @default(1000)
-  limitsJson      String?
-  featuresJson    String?
+  limitsJson      String?        @db.Text
+  featuresJson    String?        @db.Text
   active          Boolean        @default(true)
   createdAt       DateTime       @default(now())
 
@@ -287,12 +289,12 @@ model Plan {
 }
 
 model Subscription {
-  id                     String    @id @default(uuid())
-  workspaceId            String
-  planId                 String
-  provider               String    @default("razorpay")
-  providerSubscriptionId String?
-  status                 String    @default("active") // "active", "cancelled", "past_due"
+  id                     String    @id @default(uuid()) @db.Uuid
+  workspaceId            String    @db.Uuid
+  planId                 String    @db.Uuid
+  provider               String    @default("razorpay") @db.VarChar(32)
+  providerSubscriptionId String?   @db.VarChar(128)
+  status                 String    @default("active") @db.VarChar(32)
   currentPeriodStart     DateTime  @default(now())
   currentPeriodEnd       DateTime
   cancelAtPeriodEnd      Boolean   @default(false)
@@ -304,41 +306,42 @@ model Subscription {
 }
 
 model Order {
-  id                  String    @id @default(uuid())
-  workspaceId         String
-  orderNumber         String    @unique
-  orderType           String    // "credit_pack", "subscription", "topup"
-  status              String    @default("pending_payment") // "pending_payment", "paid", "failed", "cancelled", "refunded"
-  subtotalMinor       Int
-  taxMinor            Int       @default(0)
-  totalMinor          Int
-  currency            String    @default("INR")
-  creditsToGrant      Int
-  priceListVersion    String    @default("v1.0")
-  billingDetailsJson  String?
-  idempotencyKey      String    @unique
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id                 String    @id @default(uuid()) @db.Uuid
+  workspaceId        String    @db.Uuid
+  orderNumber        String    @unique @db.VarChar(64)
+  orderType          String    @db.VarChar(32)
+  status             String    @default("pending_payment") @db.VarChar(32)
+  subtotalMinor      Int
+  taxMinor           Int       @default(0)
+  totalMinor         Int
+  currency           String    @default("INR") @db.VarChar(3)
+  creditsToGrant     Int
+  priceListVersion   String    @default("v1.0") @db.VarChar(32)
+  billingDetailsJson String?   @db.Text
+  idempotencyKey     String    @unique @db.VarChar(128)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  workspace           Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  payments            Payment[]
-  invoices            Invoice[]
-  refunds             Refund[]
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  payments           Payment[]
+  invoices           Invoice[]
+  refunds            Refund[]
 }
 
 model Payment {
-  id                String    @id @default(uuid())
-  workspaceId       String
-  orderId           String
-  provider          String    @default("razorpay")
-  providerOrderId   String?
-  providerPaymentId String?   @unique
-  status            String    @default("created") // "created", "pending", "paid", "failed"
-  amountMinor       Int
-  currency          String    @default("INR")
-  method            String?   // "upi", "card", "netbanking"
+  id                String    @id @default(uuid()) @db.Uuid
+  workspaceId       String    @db.Uuid
+  orderId           String    @db.Uuid
+  provider          String    @default("razorpay") @db.VarChar(32)
+  // Razorpay ids are opaque strings (order_xxx / pay_xxx) — not integers
+  providerOrderId   String?   @db.VarChar(128)
+  providerPaymentId String?   @unique @db.VarChar(128)
+  status            String    @default("created") @db.VarChar(32)
+  amountMinor       Int       // paise
+  currency          String    @default("INR") @db.VarChar(3)
+  method            String?   @db.VarChar(32)
   paidAt            DateTime?
-  rawMetadata       String?   // JSON
+  rawMetadata       String?   @db.Text
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -348,13 +351,13 @@ model Payment {
 }
 
 model PaymentWebhookEvent {
-  id               String   @id @default(uuid())
-  provider         String   @default("razorpay")
-  providerEventId  String
-  eventType        String
+  id               String   @id @default(uuid()) @db.Uuid
+  provider         String   @default("razorpay") @db.VarChar(32)
+  providerEventId  String   @db.VarChar(128)
+  eventType        String   @db.VarChar(128)
   signatureValid   Boolean  @default(false)
-  processingStatus String   @default("received") // "processed", "ignored", "failed"
-  payloadRedacted  String?
+  processingStatus String   @default("received") @db.VarChar(32)
+  payloadRedacted  String?  @db.Text
   receivedAt       DateTime @default(now())
   processedAt      DateTime?
 
@@ -362,15 +365,15 @@ model PaymentWebhookEvent {
 }
 
 model Invoice {
-  id               String    @id @default(uuid())
-  workspaceId      String
-  orderId          String
-  invoiceNumber    String    @unique
-  billingName      String
-  billingAddress   String?
-  gstin            String?
-  taxBreakdownJson String?
-  fileUrl          String?
+  id               String    @id @default(uuid()) @db.Uuid
+  workspaceId      String    @db.Uuid
+  orderId          String    @db.Uuid
+  invoiceNumber    String    @unique @db.VarChar(64)
+  billingName      String    @db.VarChar(255)
+  billingAddress   String?   @db.Text
+  gstin            String?   @db.VarChar(20)
+  taxBreakdownJson String?   @db.Text
+  fileUrl          String?   @db.VarChar(2048)
   issuedAt         DateTime  @default(now())
 
   workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -378,16 +381,16 @@ model Invoice {
 }
 
 model Refund {
-  id               String    @id @default(uuid())
-  workspaceId      String
-  orderId          String
-  paymentId        String?
-  providerRefundId String?   @unique
+  id               String    @id @default(uuid()) @db.Uuid
+  workspaceId      String    @db.Uuid
+  orderId          String    @db.Uuid
+  paymentId        String?   @db.Uuid
+  providerRefundId String?   @unique @db.VarChar(128)
   amountMinor      Int
-  status           String    @default("pending") // "approved", "processed", "rejected"
-  reason           String
-  requestedBy      String
-  approvedBy       String?
+  status           String    @default("pending") @db.VarChar(32)
+  reason           String    @db.VarChar(512)
+  requestedBy      String    @db.Uuid
+  approvedBy       String?   @db.Uuid
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -401,34 +404,35 @@ model Refund {
 // ----------------------------------------------------
 
 model Quote {
-  id                      String     @id @default(uuid())
-  workspaceId             String
-  createdBy               String
-  quoteType               String     @default("one_time_fetch")
-  lineItemsJson           String     // JSON array of item details
+  id                      String      @id @default(uuid()) @db.Uuid
+  workspaceId             String      @db.Uuid
+  createdBy               String      @db.Uuid
+  quoteType               String      @default("one_time_fetch") @db.VarChar(64)
+  lineItemsJson           String      @db.Text
   creditsRequired         Int
   creditsAvailableAtQuote Int
   amountSubtotalMinor     Int
   taxMinor                Int
   amountTotalMinor        Int
-  currency                String     @default("INR")
-  priceListVersion        String     @default("v1.0")
-  status                  String     @default("draft") // "draft", "approved", "expired", "executed"
+  currency                String      @default("INR") @db.VarChar(3)
+  priceListVersion        String      @default("v1.0") @db.VarChar(32)
+  status                  String      @default("draft") @db.VarChar(32)
   expiresAt               DateTime
-  createdAt               DateTime   @default(now())
-  updatedAt               DateTime   @updatedAt
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
 
-  workspace               Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace               Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   jobs                    ScrapeJob[]
 }
 
 model ScrapeJob {
-  id                   String             @id @default(uuid())
-  workspaceId          String
-  createdBy            String
-  status               String             @default("queued") // "queued", "running", "completed", "partial", "failed", "cancelled"
-  quoteId              String?
-  reservationId        String?
+  // App assigns job_<ts>_<rand> ids (see job-runner) — not Postgres UUIDs
+  id                   String             @id @db.VarChar(128)
+  workspaceId          String             @db.Uuid
+  createdBy            String             @db.Uuid
+  status               String             @default("queued") @db.VarChar(32)
+  quoteId              String?            @db.Uuid
+  reservationId        String?            @db.VarChar(128)
   requestedTargetCount Int                @default(0)
   uniqueTargetCount    Int                @default(0)
   successCount         Int                @default(0)
@@ -448,19 +452,19 @@ model ScrapeJob {
 }
 
 model ScrapeJobItem {
-  id                String            @id @default(uuid())
-  workspaceId       String
-  jobId             String
-  productId         String
-  marketplace       String
-  identifier        String
-  pincode           String
-  status            String            @default("queued") // "queued", "running", "succeeded", "failed", "cancelled"
+  id                String            @id @default(uuid()) @db.Uuid
+  workspaceId       String            @db.Uuid
+  jobId             String            @db.VarChar(128)
+  productId         String            @db.Uuid
+  marketplace       String            @db.VarChar(32)
+  identifier        String            @db.VarChar(64)
+  pincode           String            @db.VarChar(6)
+  status            String            @default("queued") @db.VarChar(32)
   attemptCount      Int               @default(0)
-  provider          String            @default("builtin")
-  providerRequestId String?
-  errorCode         String?
-  errorMessageSafe  String?
+  provider          String            @default("builtin") @db.VarChar(64)
+  providerRequestId String?           @db.VarChar(128)
+  errorCode         String?           @db.VarChar(64)
+  errorMessageSafe  String?           @db.VarChar(512)
   creditsEstimated  Int               @default(0)
   creditsSettled    Int               @default(0)
   startedAt         DateTime?
@@ -474,31 +478,31 @@ model ScrapeJobItem {
 }
 
 model ProviderAttempt {
-  id                 String        @id @default(uuid())
-  jobItemId          String
-  provider           String
-  attemptNumber      Int
-  status             String        // "SUCCESS", "FAILED"
-  httpStatus         Int           @default(200)
-  durationMs         Int           @default(0)
-  providerCostMinor  Int?          @default(0)
-  errorCode          String?
-  createdAt          DateTime      @default(now())
+  id                String        @id @default(uuid()) @db.Uuid
+  jobItemId         String        @db.Uuid
+  provider          String        @db.VarChar(64)
+  attemptNumber     Int
+  status            String        @db.VarChar(32)
+  httpStatus        Int           @default(200)
+  durationMs        Int           @default(0)
+  providerCostMinor Int?          @default(0)
+  errorCode         String?       @db.VarChar(64)
+  createdAt         DateTime      @default(now())
 
-  jobItem            ScrapeJobItem @relation(fields: [jobItemId], references: [id], onDelete: Cascade)
+  jobItem           ScrapeJobItem @relation(fields: [jobItemId], references: [id], onDelete: Cascade)
 }
 
 model Alert {
-  id                String    @id @default(uuid())
-  workspaceId       String
-  productId         String?
-  alertType         String    // "competitor_undercut", "competitor_stockout", "our_stockout", "rating_deterioration", "price_opportunity"
-  severity          String    @default("medium") // "low", "medium", "high"
-  title             String
-  message           String
-  evidenceJson      String?
-  recommendedAction String?
-  status            String    @default("new") // "new", "acknowledged", "dismissed", "resolved"
+  id                String    @id @default(uuid()) @db.Uuid
+  workspaceId       String    @db.Uuid
+  productId         String?   @db.Uuid
+  alertType         String    @db.VarChar(64)
+  severity          String    @default("medium") @db.VarChar(16)
+  title             String    @db.VarChar(255)
+  message           String    @db.Text
+  evidenceJson      String?   @db.Text
+  recommendedAction String?   @db.VarChar(512)
+  status            String    @default("new") @db.VarChar(32)
   createdAt         DateTime  @default(now())
   resolvedAt        DateTime?
 
@@ -507,17 +511,17 @@ model Alert {
 }
 
 model AuditLog {
-  id           String    @id @default(uuid())
-  workspaceId  String?
-  actorUserId  String?
-  actorType    String    @default("user") // "user", "admin", "system"
-  action       String
-  resourceType String
-  resourceId   String?
-  beforeJson   String?
-  afterJson    String?
-  ipHash       String?
-  createdAt    DateTime  @default(now())
+  id           String     @id @default(uuid()) @db.Uuid
+  workspaceId  String?    @db.Uuid
+  actorUserId  String?    @db.Uuid
+  actorType    String     @default("user") @db.VarChar(32)
+  action       String     @db.VarChar(128)
+  resourceType String     @db.VarChar(64)
+  resourceId   String?    @db.VarChar(128)
+  beforeJson   String?    @db.Text
+  afterJson    String?    @db.Text
+  ipHash       String?    @db.VarChar(128)
+  createdAt    DateTime   @default(now())
 
   workspace    Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 }
