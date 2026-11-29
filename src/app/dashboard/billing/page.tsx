@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge } from '@/components/ui/Badge';
+import { Badge, DataTable } from '@/components/ui';
 import { CheckoutModal } from '@/components/billing/CheckoutModal';
 import {
   Coins,
@@ -15,7 +15,7 @@ import {
   Clock,
   ArrowUpRight,
   ArrowDownRight,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 export default function BillingPage() {
   const [wallet, setWallet] = useState<any>(null);
@@ -410,78 +410,90 @@ export default function BillingPage() {
               </button>
             </div>
 
-            <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
-                      <th className="py-2.5 px-4">Date & Time</th>
-                      <th className="py-2.5 px-4">Entry Type</th>
-                      <th className="py-2.5 px-4">Amount</th>
-                      <th className="py-2.5 px-4">Balance After</th>
-                      <th className="py-2.5 px-4">Description</th>
-                      <th className="py-2.5 px-4">Reference ID</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-700 font-mono text-[11px]">
-                    {ledger.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="py-8 text-center text-slate-400 font-sans">
-                          No transactions recorded yet.
-                        </td>
-                      </tr>
-                    ) : (
-                      ledger.map((entry) => {
-                        const isCredit = entry.amount > 0;
-                        return (
-                          <tr key={entry.id} className="hover:bg-slate-50">
-                            <td className="py-2.5 px-4 text-slate-500">
-                              {new Date(entry.createdAt).toLocaleString('en-IN', {
-                                month: 'short',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </td>
-                            <td className="py-2.5 px-4 font-sans">
-                              <Badge
-                                variant={
-                                  entry.entryType === 'purchase' || entry.entryType === 'promotional_grant'
-                                    ? 'success'
-                                    : entry.entryType === 'release'
-                                    ? 'warning'
-                                    : entry.entryType === 'settlement'
+            <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden p-2">
+              <DataTable
+                emptyView="No transactions recorded yet."
+                head={[
+                  { key: 'date', content: 'Date & Time' },
+                  { key: 'type', content: 'Entry Type' },
+                  { key: 'amount', content: 'Amount' },
+                  { key: 'balance', content: 'Balance After' },
+                  { key: 'description', content: 'Description' },
+                  { key: 'ref', content: 'Reference ID' },
+                ]}
+                rows={ledger.map((entry) => {
+                  const isCredit = entry.amount > 0;
+                  return {
+                    key: entry.id,
+                    cells: [
+                      {
+                        key: entry.createdAt,
+                        content: (
+                          <span className="text-slate-500 font-mono text-[11px]">
+                            {new Date(entry.createdAt).toLocaleString('en-IN', {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                        ),
+                      },
+                      {
+                        key: entry.entryType,
+                        content: (
+                          <Badge
+                            variant={
+                              entry.entryType === 'purchase' || entry.entryType === 'promotional_grant'
+                                ? 'success'
+                                : entry.entryType === 'release'
+                                  ? 'warning'
+                                  : entry.entryType === 'settlement'
                                     ? 'info'
                                     : entry.entryType === 'expiration'
-                                    ? 'danger'
-                                    : 'neutral'
-                                }
-                                size="sm"
-                              >
-                                {entry.entryType}
-                              </Badge>
-                            </td>
-                            <td className="py-2.5 px-4 font-bold">
-                              <span className={isCredit ? 'text-emerald-700' : 'text-slate-800'}>
-                                {isCredit ? `+${entry.amount}` : entry.amount} cr
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-4 font-semibold text-slate-900">
-                              {entry.balanceAfter} cr
-                            </td>
-                            <td className="py-2.5 px-4 font-sans text-slate-600 max-w-xs truncate">
-                              {entry.description}
-                            </td>
-                            <td className="py-2.5 px-4 text-slate-400 text-[10px] truncate max-w-[120px]">
-                              {entry.referenceId}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                                      ? 'danger'
+                                      : 'neutral'
+                            }
+                            size="sm"
+                          >
+                            {entry.entryType}
+                          </Badge>
+                        ),
+                      },
+                      {
+                        key: entry.amount,
+                        content: (
+                          <span className={`font-bold ${isCredit ? 'text-emerald-700' : 'text-slate-800'}`}>
+                            {isCredit ? `+${entry.amount}` : entry.amount} cr
+                          </span>
+                        ),
+                      },
+                      {
+                        key: entry.balanceAfter,
+                        content: (
+                          <span className="font-semibold text-slate-900">{entry.balanceAfter} cr</span>
+                        ),
+                      },
+                      {
+                        key: `desc-${entry.id}`,
+                        content: (
+                          <span className="font-sans text-slate-600 max-w-xs truncate block">
+                            {entry.description}
+                          </span>
+                        ),
+                      },
+                      {
+                        key: entry.referenceId || entry.id,
+                        content: (
+                          <span className="text-slate-400 text-[10px] truncate max-w-[120px] block">
+                            {entry.referenceId}
+                          </span>
+                        ),
+                      },
+                    ],
+                  };
+                })}
+              />
             </div>
           </div>
         )}
@@ -494,55 +506,70 @@ export default function BillingPage() {
               <p className="text-xs text-slate-500">Compliant server-generated tax breakdown (18% GST).</p>
             </div>
 
-            <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
-                      <th className="py-2.5 px-4">Invoice #</th>
-                      <th className="py-2.5 px-4">Date Issued</th>
-                      <th className="py-2.5 px-4">Billed To</th>
-                      <th className="py-2.5 px-4">GSTIN</th>
-                      <th className="py-2.5 px-4">Credits Granted</th>
-                      <th className="py-2.5 px-4">Amount Paid</th>
-                      <th className="py-2.5 px-4">Tax Breakdown</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-700">
-                    {invoices.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="py-8 text-center text-slate-400">
-                          No invoices issued yet.
-                        </td>
-                      </tr>
-                    ) : (
-                      invoices.map((inv) => (
-                        <tr key={inv.id} className="hover:bg-slate-50">
-                          <td className="py-2.5 px-4 font-mono font-bold text-[#0052CC]">
-                            {inv.invoiceNumber}
-                          </td>
-                          <td className="py-2.5 px-4 font-mono text-slate-500 text-[11px]">
-                            {new Date(inv.issuedAt).toLocaleDateString('en-IN')}
-                          </td>
-                          <td className="py-2.5 px-4 font-medium text-slate-900">{inv.billingName}</td>
-                          <td className="py-2.5 px-4 font-mono text-[11px] text-slate-600">
-                            {inv.gstin || 'Unregistered B2C'}
-                          </td>
-                          <td className="py-2.5 px-4 font-semibold text-emerald-700">
-                            +{inv.order.creditsGranted} cr
-                          </td>
-                          <td className="py-2.5 px-4 font-bold text-slate-900">
-                            {inv.order.totalFormatted}
-                          </td>
-                          <td className="py-2.5 px-4 text-slate-500 text-[11px]">
-                            {inv.taxBreakdown?.rate || '18% GST included'}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+            <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden p-2">
+              <DataTable
+                emptyView="No invoices issued yet."
+                head={[
+                  { key: 'invoice', content: 'Invoice #' },
+                  { key: 'issued', content: 'Date Issued' },
+                  { key: 'billed', content: 'Billed To' },
+                  { key: 'gstin', content: 'GSTIN' },
+                  { key: 'credits', content: 'Credits Granted' },
+                  { key: 'amount', content: 'Amount Paid' },
+                  { key: 'tax', content: 'Tax Breakdown' },
+                ]}
+                rows={invoices.map((inv) => ({
+                  key: inv.id,
+                  cells: [
+                    {
+                      key: inv.invoiceNumber,
+                      content: (
+                        <span className="font-mono font-bold text-[#0052CC]">{inv.invoiceNumber}</span>
+                      ),
+                    },
+                    {
+                      key: inv.issuedAt,
+                      content: (
+                        <span className="font-mono text-slate-500 text-[11px]">
+                          {new Date(inv.issuedAt).toLocaleDateString('en-IN')}
+                        </span>
+                      ),
+                    },
+                    {
+                      key: inv.billingName,
+                      content: <span className="font-medium text-slate-900">{inv.billingName}</span>,
+                    },
+                    {
+                      key: inv.gstin || 'b2c',
+                      content: (
+                        <span className="font-mono text-[11px] text-slate-600">
+                          {inv.gstin || 'Unregistered B2C'}
+                        </span>
+                      ),
+                    },
+                    {
+                      key: inv.order.creditsGranted,
+                      content: (
+                        <span className="font-semibold text-emerald-700">
+                          +{inv.order.creditsGranted} cr
+                        </span>
+                      ),
+                    },
+                    {
+                      key: inv.order.totalFormatted,
+                      content: <span className="font-bold text-slate-900">{inv.order.totalFormatted}</span>,
+                    },
+                    {
+                      key: `tax-${inv.id}`,
+                      content: (
+                        <span className="text-slate-500 text-[11px]">
+                          {inv.taxBreakdown?.rate || '18% GST included'}
+                        </span>
+                      ),
+                    },
+                  ],
+                }))}
+              />
             </div>
           </div>
         )}

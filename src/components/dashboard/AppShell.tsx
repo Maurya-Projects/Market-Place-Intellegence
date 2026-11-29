@@ -15,11 +15,10 @@ import {
   Settings,
   ShieldAlert,
   ChevronDown,
-  PlusCircle,
   LogOut,
   RefreshCw,
   Coins,
-  Menu,
+  Menu as MenuIcon,
   X,
   ExternalLink,
   Sparkles,
@@ -28,10 +27,10 @@ import {
   Plus,
   Building2,
   Check,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { CheckoutModal } from '../billing/CheckoutModal';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { Modal } from '@/components/ui/Modal';
+import { Modal, Menu, DropdownItem, DropdownItemGroup } from '@/components/ui';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -149,19 +148,19 @@ export function AppShell({ children }: AppShellProps) {
 
   const navGroups = [
     {
-      category: 'Market Intelligence',
+      category: 'Intelligence',
       items: [
         { label: 'Overview', href: '/dashboard', icon: LayoutDashboard },
-        { label: 'SKU Deep Dive', href: '/dashboard/intelligence', icon: Sparkles },
-        { label: 'Price Matrix', href: '/dashboard/matrix', icon: TrendingUp },
+        { label: 'SKU intel', href: '/dashboard/intelligence', icon: Sparkles },
+        { label: 'Price matrix', href: '/dashboard/matrix', icon: TrendingUp },
       ],
     },
     {
-      category: 'Scraper & Data Engine',
+      category: 'Data',
       items: [
-        { label: 'Product Catalog', href: '/dashboard/products', icon: Package },
-        { label: 'Live Batch Scraper', href: '/dashboard/fetch', icon: Zap },
-        { label: 'Scrape Jobs & Audit', href: '/dashboard/jobs', icon: Clock },
+        { label: 'Catalog', href: '/dashboard/products', icon: Package },
+        { label: 'Fetch', href: '/dashboard/fetch', icon: Zap },
+        { label: 'Jobs', href: '/dashboard/jobs', icon: Clock },
       ],
     },
   ];
@@ -176,213 +175,154 @@ export function AppShell({ children }: AppShellProps) {
   const availableCredits = workspace?.availableCredits ?? 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F5F7]">
+    <div className="min-h-screen flex flex-col">
       {/* Top Header */}
-      <header className="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between sticky top-0 z-30">
+      <header className="h-14 bg-white/90 backdrop-blur-md border-b border-[var(--mp-border)] px-4 flex items-center justify-between sticky top-0 z-40 overflow-visible">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-100 lg:hidden"
+            className="p-1.5 rounded-[var(--mp-radius)] text-[var(--mp-ink-muted)] hover:text-[var(--mp-ink)] hover:bg-[var(--mp-border-subtle)] lg:hidden"
           >
-            {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {sidebarOpen ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}
           </button>
 
-          {/* Logo */}
-          <div className="mr-2">
+          <div className="mr-1">
             <BrandLogo size="sm" href="/dashboard" />
           </div>
 
-          {/* Current Workspace Pill Indicator (Click to toggle Workspace & Operations) */}
           <button
-            onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 hover:border-slate-300 rounded-lg text-xs text-slate-700 transition-colors cursor-pointer"
-            title="Click to view Workspace & Operations"
+            type="button"
+            onClick={() => setProfileMenuOpen(true)}
+            className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--mp-radius)] text-[13px] text-[var(--mp-ink)] hover:bg-[var(--mp-border-subtle)] transition-colors"
+            title="Workspace & account"
           >
-            <Building2 className="w-3.5 h-3.5 text-[#0052CC]" />
-            <span className="font-bold text-slate-900 max-w-[160px] truncate">
+            <Building2 className="w-3.5 h-3.5 text-[var(--mp-brand)]" />
+            <span className="font-semibold max-w-[160px] truncate">
               {workspace?.name || 'Workspace'}
             </span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#DEEBFF] text-[#0052CC] font-bold uppercase">
-              {workspace?.role || 'ADMIN'}
+            <span className="text-[11px] font-medium text-[var(--mp-ink-subtle)] capitalize">
+              {workspace?.role || 'admin'}
             </span>
-            <ChevronDown className="w-3 h-3 text-slate-400" />
+            <ChevronDown className="w-3 h-3 text-[var(--mp-ink-subtle)]" />
           </button>
         </div>
 
-        {/* Right Header: Wallet + Consolidated User Profile & Workspace Dropdown */}
-        <div className="flex items-center gap-3">
-          {/* Credit Wallet Badge */}
-          <div className="flex items-center gap-2 bg-[#DEEBFF]/40 border border-[#B3D4FF] rounded-lg px-2.5 py-1">
-            <Coins className="w-4 h-4 text-[#0052CC]" />
-            <div className="text-xs">
-              <span className="font-bold text-[#0747A6]">{availableCredits.toLocaleString()}</span>
-              <span className="text-slate-500 ml-1 hidden sm:inline">credits</span>
-            </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 rounded-[var(--mp-radius)] border border-[var(--mp-border)] bg-white px-2.5 py-1">
+            <Coins className="w-3.5 h-3.5 text-[var(--mp-brand)]" />
+            <span className="text-[13px] font-semibold text-[var(--mp-ink)] tabular-nums">
+              {availableCredits.toLocaleString()}
+            </span>
+            <span className="text-[11px] text-[var(--mp-ink-subtle)] hidden sm:inline">credits</span>
             <button
+              type="button"
               onClick={() => setIsCheckoutOpen(true)}
-              className="ml-1 text-[11px] font-bold text-white bg-[#0052CC] hover:bg-[#0747A6] px-2 py-0.5 rounded transition-colors flex items-center gap-1 shadow-xs"
+              className="ml-0.5 text-[11px] font-semibold text-[var(--mp-brand)] hover:text-[var(--mp-brand-hover)] px-1.5 py-0.5 rounded hover:bg-[var(--mp-brand-soft)] transition-colors"
             >
-              <PlusCircle className="w-3 h-3" />
-              <span>Buy</span>
+              Top up
             </button>
           </div>
 
-          {/* Unified Profile, Workspace & Logout Menu */}
-          <div className="relative">
-            <button
-              onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-              className="flex items-center gap-2 p-1 pl-1.5 pr-2 rounded-lg hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-colors"
-            >
-              <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#0052CC] to-[#00C7E6] text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                {user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'U'}
-              </div>
-              <div className="text-left hidden md:block">
-                <div className="text-xs font-bold text-slate-900 leading-tight max-w-[110px] truncate">
-                  {user?.name || user?.email?.split('@')[0]}
+          <Menu
+            isOpen={profileMenuOpen}
+            onOpenChange={({ isOpen }) => setProfileMenuOpen(isOpen)}
+            placement="bottom-end"
+            menuClassName="w-72 shadow-float"
+            trigger={({ onClick, isOpen }) => (
+              <button
+                type="button"
+                onClick={onClick}
+                aria-expanded={isOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-2 p-1 pl-1.5 pr-2 rounded-[var(--mp-radius)] hover:bg-[var(--mp-border-subtle)] transition-colors"
+              >
+                <div className="w-7 h-7 rounded-full bg-[var(--mp-brand)] text-white font-semibold text-xs flex items-center justify-center">
+                  {user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'U'}
                 </div>
-                <div className="text-[10px] text-slate-400 leading-tight truncate max-w-[110px]">
-                  {workspace?.name || 'Workspace'}
-                </div>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {profileMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 z-50 text-xs divide-y divide-slate-100 animate-in fade-in slide-in-from-top-1 duration-150">
-                {/* 1. User Header */}
-                <div className="p-3 bg-slate-50/80">
-                  <div className="font-bold text-slate-900 text-sm">{user?.name}</div>
-                  <div className="text-slate-500 text-[11px] truncate">{user?.email}</div>
-                  <div className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-slate-500">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    <span className="capitalize">{user?.role === 'platform_admin' ? 'Platform Administrator' : 'Active Account'}</span>
+                <div className="text-left hidden md:block">
+                  <div className="text-[13px] font-semibold text-[var(--mp-ink)] leading-tight max-w-[110px] truncate">
+                    {user?.name || user?.email?.split('@')[0]}
+                  </div>
+                  <div className="text-[11px] text-[var(--mp-ink-subtle)] leading-tight truncate max-w-[110px]">
+                    {workspace?.name || 'Workspace'}
                   </div>
                 </div>
-
-                {/* 2. Active Workspace Info & Quick Rename */}
-                <div className="p-3 space-y-2">
-                  <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    <span>Active Workspace</span>
-                    <button
-                      onClick={() => {
-                        setNewWsName(workspace?.name || '');
-                        setProfileMenuOpen(false);
-                        setIsRenameModalOpen(true);
-                      }}
-                      className="text-[#0052CC] hover:underline flex items-center gap-1 font-semibold"
-                    >
-                      <Edit2 className="w-3 h-3" />
-                      <span>Rename</span>
-                    </button>
-                  </div>
-                  <div className="font-bold text-slate-900 text-sm truncate flex items-center justify-between">
-                    <span>{workspace?.name || 'Workspace'}</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#DEEBFF] text-[#0052CC] font-bold uppercase">
-                      {workspace?.role || 'OWNER'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                    <span>Active Balance:</span>
-                    <strong className="text-[#0052CC] font-bold">{availableCredits.toLocaleString()} cr</strong>
-                  </div>
-                </div>
-
-                {/* 3. Switch Workspaces List */}
-                <div className="py-1.5 max-h-40 overflow-y-auto">
-                  <div className="px-3 py-1 font-semibold text-slate-400 uppercase text-[10px]">
-                    Switch Workspace ({allWorkspaces.length})
-                  </div>
-                  {allWorkspaces.map((ws) => (
-                    <button
-                      key={ws.id}
-                      onClick={() => handleSwitchWorkspace(ws.id)}
-                      className={`w-full text-left px-3 py-2 flex items-center justify-between hover:bg-slate-50 transition-colors ${
-                        ws.id === workspace?.id ? 'text-[#0052CC] font-bold bg-[#DEEBFF]/30' : 'text-slate-700'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 truncate">
-                        {ws.id === workspace?.id && <Check className="w-3.5 h-3.5 text-[#0052CC] shrink-0" />}
-                        <span className="truncate">{ws.name}</span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 font-normal shrink-0">
-                        {ws.availableCredits} cr
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* 4. Create Workspace Button */}
-                <div className="p-2">
-                  <button
-                    onClick={() => {
-                      setCreateWsName('');
-                      setProfileMenuOpen(false);
-                      setIsCreateWsModalOpen(true);
-                    }}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs border border-slate-200 transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-[#0052CC]" />
-                    <span>Create New Workspace</span>
-                  </button>
-                </div>
-
-                {/* 5. Workspace & Operations Menu */}
-                <div className="p-2 space-y-1 bg-slate-50/70 border-t border-slate-100">
-                  <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Workspace & Operations
-                  </div>
-                  <Link
-                    href="/dashboard/team"
-                    onClick={() => setProfileMenuOpen(false)}
-                    className="flex items-center justify-between px-2.5 py-2 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 font-medium transition-all"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Users className="w-4 h-4 text-[#0052CC]" />
-                      <span className="font-semibold text-xs">Team & Roles</span>
-                    </div>
-                    <span className="text-[10px] text-slate-400">Members</span>
-                  </Link>
-
-                  <Link
-                    href="/dashboard/billing"
-                    onClick={() => setProfileMenuOpen(false)}
-                    className="flex items-center justify-between px-2.5 py-2 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 font-medium transition-all"
-                  >
-                    <div className="flex items-center gap-2">
-                      <CreditCard className="w-4 h-4 text-[#0052CC]" />
-                      <span className="font-semibold text-xs">Wallet & Plans</span>
-                    </div>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#DEEBFF] text-[#0052CC] font-bold">
-                      {availableCredits.toLocaleString()} cr
-                    </span>
-                  </Link>
-
-                  <Link
-                    href="/dashboard/settings"
-                    onClick={() => setProfileMenuOpen(false)}
-                    className="flex items-center justify-between px-2.5 py-2 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 font-medium transition-all"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Settings className="w-4 h-4 text-[#0052CC]" />
-                      <span className="font-semibold text-xs">Settings</span>
-                    </div>
-                    <span className="text-[10px] text-slate-400">Workspace</span>
-                  </Link>
-                </div>
-
-                {/* 6. Logout Option */}
-                <div className="p-1.5">
-                  <button
-                    onClick={handleLogout}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-lg font-semibold transition-colors text-left"
-                  >
-                    <LogOut className="w-4 h-4 text-rose-500" />
-                    <span>Sign Out of Account</span>
-                  </button>
-                </div>
-              </div>
+                <ChevronDown className="w-3.5 h-3.5 text-[var(--mp-ink-subtle)]" />
+              </button>
             )}
-          </div>
+          >
+            <DropdownItemGroup title={user?.name || 'Account'}>
+              <DropdownItem isDisabled description={user?.email}>
+                {user?.role === 'platform_admin' ? 'Platform Administrator' : 'Active Account'}
+              </DropdownItem>
+            </DropdownItemGroup>
+
+            <DropdownItemGroup title={`Active · ${workspace?.name || 'Workspace'} · ${availableCredits.toLocaleString()} cr`}>
+              <DropdownItem
+                elemBefore={<Edit2 className="w-4 h-4" />}
+                onClick={() => {
+                  setNewWsName(workspace?.name || '');
+                  setProfileMenuOpen(false);
+                  setIsRenameModalOpen(true);
+                }}
+              >
+                Rename workspace
+              </DropdownItem>
+            </DropdownItemGroup>
+
+            <DropdownItemGroup title={`Switch workspace (${allWorkspaces.length})`}>
+              {allWorkspaces.map((ws) => (
+                <DropdownItem
+                  key={ws.id}
+                  elemBefore={ws.id === workspace?.id ? <Check className="w-4 h-4" /> : undefined}
+                  elemAfter={<span className="text-[10px] text-[var(--mp-ink-subtle)]">{ws.availableCredits} cr</span>}
+                  onClick={() => handleSwitchWorkspace(ws.id)}
+                >
+                  {ws.name}
+                </DropdownItem>
+              ))}
+              <DropdownItem
+                elemBefore={<Plus className="w-4 h-4" />}
+                onClick={() => {
+                  setCreateWsName('');
+                  setProfileMenuOpen(false);
+                  setIsCreateWsModalOpen(true);
+                }}
+              >
+                Create new workspace
+              </DropdownItem>
+            </DropdownItemGroup>
+
+            <DropdownItemGroup title="Workspace & operations">
+              <DropdownItem
+                elemBefore={<Users className="w-4 h-4" />}
+                href="/dashboard/team"
+                description="Members"
+              >
+                Team & Roles
+              </DropdownItem>
+              <DropdownItem
+                elemBefore={<CreditCard className="w-4 h-4" />}
+                href="/dashboard/billing"
+                description={`${availableCredits.toLocaleString()} cr`}
+              >
+                Wallet & Plans
+              </DropdownItem>
+              <DropdownItem
+                elemBefore={<Settings className="w-4 h-4" />}
+                href="/dashboard/settings"
+                description="Workspace"
+              >
+                Settings
+              </DropdownItem>
+            </DropdownItemGroup>
+
+            <DropdownItemGroup>
+              <DropdownItem elemBefore={<LogOut className="w-4 h-4" />} onClick={handleLogout}>
+                Sign out of account
+              </DropdownItem>
+            </DropdownItemGroup>
+          </Menu>
         </div>
       </header>
 
@@ -392,14 +332,12 @@ export function AppShell({ children }: AppShellProps) {
         <aside
           className={`${
             sidebarOpen ? 'w-56' : 'w-0 -translate-x-full lg:w-56 lg:translate-x-0'
-          } bg-white border-r border-slate-200 transition-all duration-200 ease-in-out shrink-0 flex flex-col z-20`}
+          } bg-white/80 border-r border-[var(--mp-border)] transition-all duration-200 ease-in-out shrink-0 flex flex-col z-20`}
         >
-          <div className="p-3 flex-1 overflow-y-auto space-y-4">
+          <div className="p-3 flex-1 overflow-y-auto space-y-5">
             {navGroups.map((group) => (
-              <div key={group.category} className="space-y-1">
-                <div className="px-2.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  {group.category}
-                </div>
+              <div key={group.category} className="space-y-0.5">
+                <div className="mp-section-label py-1.5">{group.category}</div>
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname?.startsWith(item.href));
@@ -407,16 +345,10 @@ export function AppShell({ children }: AppShellProps) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center justify-between px-2.5 py-2 rounded-md text-xs font-medium transition-colors ${
-                        isActive
-                          ? 'bg-[#DEEBFF] text-[#0052CC] font-semibold'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                      }`}
+                      className={`mp-nav-item ${isActive ? 'mp-nav-item-active' : ''}`}
                     >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0052CC]' : 'text-slate-400'}`} />
-                        <span className="truncate">{item.label}</span>
-                      </div>
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[var(--mp-brand)]' : 'text-[var(--mp-ink-subtle)]'}`} />
+                      <span className="truncate">{item.label}</span>
                     </Link>
                   );
                 })}
@@ -424,21 +356,18 @@ export function AppShell({ children }: AppShellProps) {
             ))}
           </div>
 
-          {/* Bottom Sidebar Info */}
-          <div className="p-3 border-t border-slate-200 bg-slate-50/60 text-[11px] text-slate-500">
-            <div className="flex items-center justify-between font-medium">
-              <span>Marketplaces</span>
-              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1 rounded">LIVE</span>
+          <div className="p-3 border-t border-[var(--mp-border-subtle)] text-[12px] text-[var(--mp-ink-muted)]">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-[var(--mp-ink)]">Coverage</span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Live
+              </span>
             </div>
-            <div className="mt-1 flex items-center gap-1.5 text-slate-600 text-[10px]">
-              <span>Amazon India</span>
-              <span>•</span>
-              <span>Flipkart</span>
-            </div>
+            <p className="mt-1 text-[11px] text-[var(--mp-ink-subtle)]">Amazon India · Flipkart</p>
           </div>
         </aside>
 
-        {/* Page Content */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">{children}</div>
         </main>

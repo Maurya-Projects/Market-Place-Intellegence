@@ -3,8 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge } from '@/components/ui/Badge';
-import { Modal } from '@/components/ui/Modal';
+import { Badge, DataTable, Modal } from '@/components/ui';
 import {
   Clock,
   Play,
@@ -14,7 +13,7 @@ import {
   RefreshCw,
   Coins,
   ArrowRight,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 export default function JobsPage() {
   const [jobs, setJobs] = useState<any[]>([]);
@@ -89,94 +88,102 @@ export default function JobsPage() {
         </div>
 
         {/* Jobs Table */}
-        <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
-                  <th className="py-3 px-4">Job ID</th>
-                  <th className="py-3 px-4">Date & Time</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Targets</th>
-                  <th className="py-3 px-4">Credits Reserved</th>
-                  <th className="py-3 px-4">Settled (Billed)</th>
-                  <th className="py-3 px-4">Released (Returned)</th>
-                  <th className="py-3 px-4 text-right">Drilldown</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {loading ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-400">
-                      Loading scrape jobs...
-                    </td>
-                  </tr>
-                ) : jobs.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-400">
-                      No jobs recorded yet.{' '}
-                      <Link href="/dashboard/fetch" className="text-[#0052CC] font-semibold underline">
-                        Run your first fetch
-                      </Link>
-                    </td>
-                  </tr>
-                ) : (
-                  jobs.map((job) => (
-                    <tr key={job.id} className="hover:bg-slate-50/60">
-                      <td className="py-3 px-4 font-mono font-semibold text-slate-900">
-                        {job.id}
-                      </td>
-                      <td className="py-3 px-4 text-slate-500 font-mono text-[11px]">
-                        {new Date(job.createdAt).toLocaleString('en-IN', {
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </td>
-                      <td className="py-3 px-4">
-                        <Badge
-                          variant={
-                            job.status === 'completed'
-                              ? 'success'
-                              : job.status === 'partial'
-                              ? 'warning'
-                              : job.status === 'failed' || job.status === 'cancelled'
+        <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden p-2">
+          <DataTable
+            isLoading={loading}
+            emptyView={
+              <>
+                No jobs recorded yet.{' '}
+                <Link href="/dashboard/fetch" className="text-[#0052CC] font-semibold underline">
+                  Run your first fetch
+                </Link>
+              </>
+            }
+            head={[
+              { key: 'id', content: 'Job ID' },
+              { key: 'date', content: 'Date & Time' },
+              { key: 'status', content: 'Status' },
+              { key: 'targets', content: 'Targets' },
+              { key: 'reserved', content: 'Credits Reserved' },
+              { key: 'settled', content: 'Settled (Billed)' },
+              { key: 'released', content: 'Released (Returned)' },
+              { key: 'drilldown', content: 'Drilldown' },
+            ]}
+            rows={jobs.map((job) => ({
+              key: job.id,
+              cells: [
+                {
+                  key: job.id,
+                  content: <span className="font-mono font-semibold text-slate-900">{job.id}</span>,
+                },
+                {
+                  key: job.createdAt,
+                  content: (
+                    <span className="text-slate-500 font-mono text-[11px]">
+                      {new Date(job.createdAt).toLocaleString('en-IN', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  ),
+                },
+                {
+                  key: job.status,
+                  content: (
+                    <Badge
+                      variant={
+                        job.status === 'completed'
+                          ? 'success'
+                          : job.status === 'partial'
+                            ? 'warning'
+                            : job.status === 'failed' || job.status === 'cancelled'
                               ? 'danger'
                               : 'info'
-                          }
-                          size="sm"
-                        >
-                          {job.status}
-                        </Badge>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="font-semibold text-slate-900">{job.successCount}</span>
-                        <span className="text-slate-400"> / {job.uniqueTargets} success</span>
-                      </td>
-                      <td className="py-3 px-4 font-medium text-slate-800">
-                        {job.creditsEstimated} cr
-                      </td>
-                      <td className="py-3 px-4 font-bold text-emerald-700">
-                        {job.creditsSettled} cr
-                      </td>
-                      <td className="py-3 px-4 font-medium text-amber-700">
-                        {job.creditsReleased > 0 ? `+${job.creditsReleased} cr returned` : '0 cr'}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => openJobDetails(job.id)}
-                          className="text-[#0052CC] font-semibold hover:underline"
-                        >
-                          View Details &rarr;
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                      }
+                      size="sm"
+                    >
+                      {job.status}
+                    </Badge>
+                  ),
+                },
+                {
+                  key: `${job.successCount}/${job.uniqueTargets}`,
+                  content: (
+                    <>
+                      <span className="font-semibold text-slate-900">{job.successCount}</span>
+                      <span className="text-slate-400"> / {job.uniqueTargets} success</span>
+                    </>
+                  ),
+                },
+                { key: job.creditsEstimated, content: `${job.creditsEstimated} cr` },
+                {
+                  key: job.creditsSettled,
+                  content: <span className="font-bold text-emerald-700">{job.creditsSettled} cr</span>,
+                },
+                {
+                  key: job.creditsReleased,
+                  content: (
+                    <span className="font-medium text-amber-700">
+                      {job.creditsReleased > 0 ? `+${job.creditsReleased} cr returned` : '0 cr'}
+                    </span>
+                  ),
+                },
+                {
+                  key: `view-${job.id}`,
+                  content: (
+                    <button
+                      onClick={() => openJobDetails(job.id)}
+                      className="text-[#0052CC] font-semibold hover:underline"
+                    >
+                      View Details →
+                    </button>
+                  ),
+                },
+              ],
+            }))}
+          />
         </div>
       </div>
 

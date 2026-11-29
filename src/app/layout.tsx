@@ -1,6 +1,15 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import { IBM_Plex_Sans } from 'next/font/google';
+import { AtlaskitTheme } from '@/components/ui/AtlaskitTheme';
 import './globals.css';
+
+const plexSans = IBM_Plex_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'MarketPulse AI — Marketplace Intelligence & Revenue Action Platform',
@@ -13,14 +22,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={plexSans.variable}>
       <head>
         <Script
           src="https://checkout.razorpay.com/v1/checkout.js"
           strategy="lazyOnload"
         />
       </head>
-      <body className="min-h-screen text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+      <body className={`${plexSans.className} min-h-screen antialiased`}>
+        <AtlaskitTheme />
         {children}
       </body>
     </html>

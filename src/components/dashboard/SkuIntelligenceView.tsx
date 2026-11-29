@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { Badge } from '@/components/ui/Badge';
-import { Modal } from '@/components/ui/Modal';
+import { Badge, Modal, Select } from '@/components/ui';
 import {
   TrendingUp,
   Filter,
@@ -26,7 +25,7 @@ import {
   BarChart3,
   Layers,
   Info,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 // ============================================================================
 // 1. BENCHMARK DATASETS (Exact 100% Replication of User's 4 Screenshots)
@@ -575,47 +574,50 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
           </div>
 
           {/* Model Filter Dropdown */}
-          <select
+          <Select
             value={modelFilter}
-            onChange={(e) => setModelFilter(e.target.value)}
-            className="px-2.5 py-1.5 border border-slate-200 rounded bg-white font-medium text-slate-700 focus:outline-none"
-          >
-            <option value="ALL">All Models ({distinctModels.length})</option>
-            {distinctModels.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
+            onChange={setModelFilter}
+            isSearchable
+            options={[
+              { label: `All Models (${distinctModels.length})`, value: 'ALL' },
+              ...distinctModels.map((m) => ({ label: m, value: m })),
+            ]}
+          />
 
           {/* Searchable Product Dropdown (Supports Benchmark Dataset + User Workspace DB Catalog) */}
-          <div className="relative">
-            <select
-              value={selectedProductId}
-              onChange={(e) => setSelectedProductId(e.target.value)}
-              title="Click to search and select our product listing (SKU / ASIN / FSN)"
-              className="px-3 py-1.5 border border-blue-300 rounded bg-blue-50/60 font-bold text-[#0052CC] focus:outline-none max-w-xs md:max-w-md truncate shadow-2xs"
-            >
-              <optgroup label="Live Benchmark Datasets (Matches Screenshots)">
-                <option value="bench-air-spxg-7275">
-                  [Ortho SpineX Grey] AIR-SPXG-7275 — ASIN: B0FF4R79R7... (8 Mapped Competitors)
-                </option>
-                <option value="bench-air-duog-3675">
-                  [Dual Ortho Grey] AIR-DUOG-3675 — ASIN: B0FF4RRGB3 (18 Mapped Competitors)
-                </option>
-              </optgroup>
-
-              {dbProducts.length > 0 && (
-                <optgroup label="My Workspace Catalog (Your Real Items)">
-                  {dbProducts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      [{p.brand || 'Catalog'}] {p.sku ? `${p.sku} — ` : ''}{p.title.slice(0, 32)}... ({p.identifier})
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </div>
+          <Select
+            className="min-w-[260px] max-w-md"
+            value={selectedProductId}
+            onChange={setSelectedProductId}
+            isSearchable
+            placeholder="Search SKU / ASIN / FSN…"
+            options={[
+              {
+                label: 'Live Benchmark Datasets (Matches Screenshots)',
+                options: [
+                  {
+                    value: 'bench-air-spxg-7275',
+                    label: '[Ortho SpineX Grey] AIR-SPXG-7275 — ASIN: B0FF4R79R7... (8 Mapped Competitors)',
+                  },
+                  {
+                    value: 'bench-air-duog-3675',
+                    label: '[Dual Ortho Grey] AIR-DUOG-3675 — ASIN: B0FF4RRGB3 (18 Mapped Competitors)',
+                  },
+                ],
+              },
+              ...(dbProducts.length > 0
+                ? [
+                    {
+                      label: 'My Workspace Catalog (Your Real Items)',
+                      options: dbProducts.map((p) => ({
+                        value: p.id,
+                        label: `[${p.brand || 'Catalog'}] ${p.sku ? `${p.sku} — ` : ''}${p.title.slice(0, 32)}... (${p.identifier})`,
+                      })),
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </div>
 
         {/* Date Range Picker */}
@@ -1614,14 +1616,15 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Competitor Marketplace</label>
-              <select
+              <Select
+                inputId="sku-comp-marketplace"
                 value={newCompMarketplace}
-                onChange={(e) => setNewCompMarketplace(e.target.value)}
-                className="w-full p-2 border border-slate-300 rounded focus:border-[#0052CC] focus:outline-none bg-white"
-              >
-                <option value="AMAZON_IN">Amazon India</option>
-                <option value="FLIPKART">Flipkart</option>
-              </select>
+                onChange={setNewCompMarketplace}
+                options={[
+                  { label: 'Amazon India', value: 'AMAZON_IN' },
+                  { label: 'Flipkart', value: 'FLIPKART' },
+                ]}
+              />
             </div>
 
             <div>

@@ -18,7 +18,7 @@ import {
   Star,
   MapPin,
   Pause,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 interface FeatureSlide {
   id: string;
@@ -326,48 +326,43 @@ export function DynamicFeatureShowcase({
     <div
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className={`rounded-2xl border transition-all duration-300 ${
+      className={`rounded-[var(--mp-radius-lg)] border transition-colors ${
         theme === 'dark'
           ? 'bg-slate-900/90 border-slate-800 text-white'
-          : 'bg-white border-slate-200 shadow-md text-slate-900'
+          : 'bg-white border-[var(--mp-border)] text-[var(--mp-ink)]'
       } ${className}`}
     >
-      {/* Top Carousel Navigation Tabs */}
-      <div className="border-b border-slate-100 p-2 sm:p-3 flex items-center justify-between overflow-x-auto gap-2">
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-1">
+      <div className="border-b border-[var(--mp-border-subtle)] p-2 sm:p-2.5 flex items-center justify-between overflow-x-auto gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
           {slides.map((s, idx) => {
             const isActive = idx === activeIdx;
             return (
               <button
                 key={s.id}
                 onClick={() => handleSelectSlide(idx)}
-                className={`relative px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
+                className={`px-2.5 py-1.5 rounded-[var(--mp-radius)] text-[12px] font-semibold transition-colors flex items-center gap-1.5 shrink-0 ${
                   isActive
-                    ? 'bg-[#0052CC] text-white shadow-xs'
-                    : 'bg-slate-100/70 hover:bg-slate-200/80 text-slate-600'
+                    ? 'bg-[var(--mp-brand)] text-white'
+                    : 'bg-[var(--mp-bg)] hover:bg-[var(--mp-border-subtle)] text-[var(--mp-ink-muted)]'
                 }`}
               >
                 <span>{s.badge}</span>
-                {isActive && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                )}
               </button>
             );
           })}
         </div>
 
-        {/* Carousel Prev/Next & Pause Indicator */}
-        <div className="flex items-center gap-1 text-slate-400 shrink-0">
+        <div className="flex items-center gap-0.5 text-[var(--mp-ink-subtle)] shrink-0">
           <button
             onClick={handlePrev}
-            className="p-1 rounded hover:bg-slate-100 hover:text-slate-700 transition-colors"
+            className="p-1 rounded-[var(--mp-radius)] hover:bg-[var(--mp-border-subtle)] hover:text-[var(--mp-ink)] transition-colors"
             title="Previous Feature"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             onClick={handleNext}
-            className="p-1 rounded hover:bg-slate-100 hover:text-slate-700 transition-colors"
+            className="p-1 rounded-[var(--mp-radius)] hover:bg-[var(--mp-border-subtle)] hover:text-[var(--mp-ink)] transition-colors"
             title="Next Feature"
           >
             <ChevronRight className="w-4 h-4" />
@@ -375,56 +370,50 @@ export function DynamicFeatureShowcase({
         </div>
       </div>
 
-      {/* Auto-Rotating Dynamic Progress Bar */}
-      <div className="w-full h-1 bg-slate-100 overflow-hidden">
+      <div className="w-full h-0.5 bg-[var(--mp-border-subtle)] overflow-hidden">
         <div
-          className="h-full bg-gradient-to-r from-[#0052CC] via-[#00C7E6] to-[#0052CC] transition-all duration-75 ease-linear"
+          className="h-full bg-[var(--mp-brand)] transition-all duration-75 ease-linear"
           style={{ width: `${progress}%` }}
         />
       </div>
 
-      {/* Active Feature Slide Presentation */}
-      <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        {/* Left Information Column (7 Cols) */}
-        <div className="lg:col-span-7 space-y-3.5">
+      <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center gap-2">
-            <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider ${activeSlide.badgeColor}`}
-            >
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-[var(--mp-radius)] bg-[var(--mp-brand-soft)] text-[var(--mp-brand)] border border-[var(--mp-brand-soft-border)]">
               {activeSlide.badge}
             </span>
-            <span className="text-[11px] text-slate-400 font-medium">
-              Live Interactive Feature {activeIdx + 1} of {slides.length}
+            <span className="text-[11px] text-[var(--mp-ink-subtle)]">
+              {activeIdx + 1} / {slides.length}
             </span>
           </div>
 
           <div>
-            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-snug">
+            <h3 className="text-lg sm:text-xl font-semibold text-[var(--mp-ink)] tracking-tight leading-snug">
               {activeSlide.title}
             </h3>
-            <div className="text-xs font-semibold text-[#0052CC] mt-0.5">
+            <p className="text-[12px] font-medium text-[var(--mp-brand)] mt-0.5">
               {activeSlide.subtitle}
-            </div>
+            </p>
           </div>
 
-          <p className="text-xs text-slate-600 leading-relaxed max-w-xl">
+          <p className="text-[13px] text-[var(--mp-ink-muted)] leading-relaxed max-w-xl">
             {activeSlide.description}
           </p>
 
-          {/* Quick Benchmark Stats */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1">
+          <div className="grid grid-cols-3 gap-2 pt-1">
             {activeSlide.metrics.map((m, i) => (
-              <div key={i} className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                <span className="text-[10px] text-slate-400 font-semibold block uppercase tracking-wider">
+              <div key={i} className="p-2.5 rounded-[var(--mp-radius)] bg-[var(--mp-bg)] border border-[var(--mp-border-subtle)]">
+                <span className="text-[11px] text-[var(--mp-ink-subtle)] font-medium block">
                   {m.label}
                 </span>
-                <span className="text-sm font-black text-slate-900 block mt-0.5">
+                <span className="text-[13px] font-semibold text-[var(--mp-ink)] block mt-0.5 tabular-nums">
                   {m.value}
                 </span>
                 {m.delta && (
                   <span
-                    className={`text-[10px] font-bold block ${
-                      m.positive ? 'text-emerald-600' : 'text-slate-500'
+                    className={`text-[11px] font-medium block ${
+                      m.positive ? 'text-emerald-600' : 'text-[var(--mp-ink-subtle)]'
                     }`}
                   >
                     {m.delta}
@@ -434,29 +423,19 @@ export function DynamicFeatureShowcase({
             ))}
           </div>
 
-          {/* CTA Button */}
-          <div className="pt-2">
-            <Link
-              href={activeSlide.href}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#0052CC] hover:bg-[#0747A6] text-white text-xs font-bold rounded-lg shadow-xs transition-colors"
-            >
+          <div className="pt-1">
+            <Link href={activeSlide.href} className="mp-btn-primary text-[12px]">
               <span>{activeSlide.ctaText}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>
 
-        {/* Right Interactive Preview Card Column (5 Cols) */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-slate-50 to-blue-50/40 p-4 rounded-xl border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200/70 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            <span className="flex items-center gap-1.5 text-slate-700">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-              Live Platform Mockup
-            </span>
-            <span>Real Data View</span>
+        <div className="lg:col-span-5 bg-[var(--mp-bg)] p-4 rounded-[var(--mp-radius-lg)] border border-[var(--mp-border)]">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--mp-border-subtle)] text-[11px] font-medium text-[var(--mp-ink-subtle)]">
+            <span className="text-[var(--mp-ink-muted)]">Preview</span>
+            <span>{isPaused ? 'Paused' : 'Autoplay'}</span>
           </div>
-
-          {/* Slide Preview Widget */}
           {activeSlide.previewComponent}
         </div>
       </div>

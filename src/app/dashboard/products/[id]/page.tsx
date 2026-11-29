@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { AppShell } from '@/components/dashboard/AppShell';
 import { SkuIntelligenceView } from '@/components/dashboard/SkuIntelligenceView';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/ui/icons';
 
 export default function ProductDetailPage() {
   const params = useParams();

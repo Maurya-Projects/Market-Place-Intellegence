@@ -7,16 +7,10 @@ import { Badge } from '@/components/ui/Badge';
 import {
   Coins,
   Package,
-  TrendingDown,
   AlertTriangle,
   Play,
-  ArrowRight,
   Clock,
-  CheckCircle,
-  ExternalLink,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { CheckoutModal } from '@/components/billing/CheckoutModal';
 import { DynamicFeatureShowcase } from '@/components/dashboard/DynamicFeatureShowcase';
 
@@ -66,133 +60,122 @@ export default function DashboardPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Overview Dashboard</h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Live market intelligence & competitor price monitoring across Amazon India & Flipkart.
+            <h1 className="mp-page-title">Overview</h1>
+            <p className="mp-page-sub">
+              Competitor prices, BuyBox moves, and scrape health across Amazon India & Flipkart.
             </p>
           </div>
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/dashboard/fetch"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0052CC] hover:bg-[#0747A6] text-white text-xs font-semibold rounded shadow-xs transition-colors"
-            >
-              <Play className="w-3.5 h-3.5 fill-white" />
-              <span>Start Marketplace Fetch</span>
-            </Link>
-          </div>
+          <Link href="/dashboard/fetch" className="mp-btn-primary">
+            <Play className="w-3.5 h-3.5" />
+            <span>Start fetch</span>
+          </Link>
         </div>
 
-        {/* Top Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Credit Wallet Card */}
-          <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs flex flex-col justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="mp-surface p-4 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span className="font-semibold uppercase text-[10px] tracking-wider">Available Credits</span>
-                <Coins className="w-4 h-4 text-[#0052CC]" />
+              <div className="flex items-center justify-between text-[13px] text-[var(--mp-ink-muted)]">
+                <span className="font-medium">Available credits</span>
+                <Coins className="w-4 h-4 text-[var(--mp-brand)]" />
               </div>
-              <div className="text-2xl font-bold text-slate-900 mt-2">
+              <div className="text-[1.75rem] font-semibold text-[var(--mp-ink)] mt-2 tabular-nums tracking-tight">
                 {availableCredits.toLocaleString()}
               </div>
-              <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-2">
-                <span>Reserved: {reservedCredits}</span>
-                <span>•</span>
-                <span>Spent: {spentThisMonth}</span>
+              <div className="text-[12px] text-[var(--mp-ink-subtle)] mt-1 flex items-center gap-2">
+                <span>Reserved {reservedCredits}</span>
+                <span aria-hidden>·</span>
+                <span>Spent {spentThisMonth}</span>
               </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-[10px] text-slate-400">~{Math.floor(availableCredits / 5)} Amazon checks</span>
+            <div className="mt-4 pt-3 border-t border-[var(--mp-border-subtle)] flex items-center justify-between">
+              <span className="text-[11px] text-[var(--mp-ink-subtle)]">
+                ~{Math.floor(availableCredits / 5)} Amazon checks
+              </span>
               <button
                 onClick={() => setIsCheckoutOpen(true)}
-                className="text-xs font-semibold text-[#0052CC] hover:underline"
+                className="text-[12px] font-semibold text-[var(--mp-brand)] hover:underline"
               >
-                Top up credits &rarr;
+                Top up →
               </button>
             </div>
           </div>
 
-          {/* Products Monitored */}
-          <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div className="mp-surface p-4 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span className="font-semibold uppercase text-[10px] tracking-wider">Monitored Catalog</span>
+              <div className="flex items-center justify-between text-[13px] text-[var(--mp-ink-muted)]">
+                <span className="font-medium">Monitored catalog</span>
                 <Package className="w-4 h-4 text-emerald-600" />
               </div>
-              <div className="text-2xl font-bold text-slate-900 mt-2">{products.length}</div>
-              <div className="text-[11px] text-slate-500 mt-1">Amazon & Flipkart items tracked</div>
+              <div className="text-[1.75rem] font-semibold text-[var(--mp-ink)] mt-2 tabular-nums tracking-tight">
+                {products.length}
+              </div>
+              <div className="text-[12px] text-[var(--mp-ink-subtle)] mt-1">Amazon & Flipkart items tracked</div>
             </div>
-            <div className="mt-4 pt-3 border-t border-slate-100">
-              <Link href="/dashboard/products" className="text-xs font-semibold text-[#0052CC] hover:underline">
-                Manage catalog &rarr;
+            <div className="mt-4 pt-3 border-t border-[var(--mp-border-subtle)]">
+              <Link href="/dashboard/products" className="text-[12px] font-semibold text-[var(--mp-brand)] hover:underline">
+                Manage catalog →
               </Link>
             </div>
           </div>
 
-          {/* Price Drops / Undercuts */}
-          <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div className="mp-surface p-4 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span className="font-semibold uppercase text-[10px] tracking-wider">Active Alerts</span>
+              <div className="flex items-center justify-between text-[13px] text-[var(--mp-ink-muted)]">
+                <span className="font-medium">Active alerts</span>
                 <AlertTriangle className="w-4 h-4 text-amber-500" />
               </div>
-              <div className="text-2xl font-bold text-slate-900 mt-2">{alerts.length}</div>
-              <div className="text-[11px] text-slate-500 mt-1">Competitor undercuts & stockouts</div>
+              <div className="text-[1.75rem] font-semibold text-[var(--mp-ink)] mt-2 tabular-nums tracking-tight">
+                {alerts.length}
+              </div>
+              <div className="text-[12px] text-[var(--mp-ink-subtle)] mt-1">Undercuts & stockouts</div>
             </div>
-            <div className="mt-4 pt-3 border-t border-slate-100">
-              <Link href="/dashboard/actions" className="text-xs font-semibold text-[#0052CC] hover:underline">
-                Action Center &rarr;
+            <div className="mt-4 pt-3 border-t border-[var(--mp-border-subtle)]">
+              <Link href="/dashboard/actions" className="text-[12px] font-semibold text-[var(--mp-brand)] hover:underline">
+                Action center →
               </Link>
             </div>
           </div>
 
-          {/* Data Freshness Indicator */}
-          <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div className="mp-surface p-4 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span className="font-semibold uppercase text-[10px] tracking-wider">Recent Scrape Runs</span>
-                <Clock className="w-4 h-4 text-purple-600" />
+              <div className="flex items-center justify-between text-[13px] text-[var(--mp-ink-muted)]">
+                <span className="font-medium">Recent scrapes</span>
+                <Clock className="w-4 h-4 text-[var(--mp-ink-subtle)]" />
               </div>
-              <div className="text-2xl font-bold text-slate-900 mt-2">{jobs.length}</div>
-              <div className="text-[11px] text-slate-500 mt-1">Jobs processed successfully</div>
+              <div className="text-[1.75rem] font-semibold text-[var(--mp-ink)] mt-2 tabular-nums tracking-tight">
+                {jobs.length}
+              </div>
+              <div className="text-[12px] text-[var(--mp-ink-subtle)] mt-1">Jobs in recent history</div>
             </div>
-            <div className="mt-4 pt-3 border-t border-slate-100">
-              <Link href="/dashboard/jobs" className="text-xs font-semibold text-[#0052CC] hover:underline">
-                View job history &rarr;
+            <div className="mt-4 pt-3 border-t border-[var(--mp-border-subtle)]">
+              <Link href="/dashboard/jobs" className="text-[12px] font-semibold text-[var(--mp-brand)] hover:underline">
+                Job history →
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Dynamic Animated Feature Showcase (User Request: Animated Moving Feature Cards inside Dashboard) */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#0052CC]" />
-              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                Platform Intelligence Showcase & Live Capabilities
-              </h2>
-            </div>
-            <span className="text-[11px] text-slate-400 hidden sm:inline">
-              Auto-advancing feature walkthrough • Hover to inspect
+        <div className="space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="text-[15px] font-semibold text-[var(--mp-ink)]">What you can run</h2>
+            <span className="text-[12px] text-[var(--mp-ink-subtle)] hidden sm:inline">
+              Hover a card to pause
             </span>
           </div>
           <DynamicFeatureShowcase theme="light" />
         </div>
 
-        {/* Revenue Action Center Highlights */}
         {alerts.length > 0 && (
-          <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5">
+          <div className="mp-surface p-5">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                <h2 className="text-sm font-bold text-slate-900">Revenue Action Center Alerts</h2>
-                <Badge variant="danger" size="sm">{alerts.length} NEW</Badge>
+                <h2 className="text-[15px] font-semibold text-[var(--mp-ink)]">Action alerts</h2>
+                <Badge variant="danger" size="sm">{alerts.length}</Badge>
               </div>
-              <Link href="/dashboard/actions" className="text-xs text-[#0052CC] font-semibold hover:underline">
-                View all recommendations &rarr;
+              <Link href="/dashboard/actions" className="text-[12px] text-[var(--mp-brand)] font-semibold hover:underline">
+                View all →
               </Link>
             </div>
 
@@ -200,17 +183,17 @@ export default function DashboardPage() {
               {alerts.slice(0, 2).map((alert) => (
                 <div
                   key={alert.id}
-                  className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-2"
+                  className="p-3.5 bg-[var(--mp-bg)] rounded-[var(--mp-radius)] border border-[var(--mp-border)] text-[13px] space-y-2"
                 >
                   <div className="flex justify-between items-start gap-2">
-                    <span className="font-bold text-slate-900">{alert.title}</span>
+                    <span className="font-semibold text-[var(--mp-ink)]">{alert.title}</span>
                     <Badge variant={alert.severity === 'high' ? 'danger' : 'warning'} size="sm">
                       {alert.alertType.replace('_', ' ')}
                     </Badge>
                   </div>
-                  <p className="text-slate-600 text-[11px]">{alert.message}</p>
-                  <div className="p-2 bg-white rounded border border-slate-200 text-[11px] text-slate-700">
-                    <span className="font-semibold text-[#0052CC]">Action: </span>
+                  <p className="text-[var(--mp-ink-muted)] text-[12px]">{alert.message}</p>
+                  <div className="p-2 bg-white rounded-[var(--mp-radius)] border border-[var(--mp-border-subtle)] text-[12px] text-[var(--mp-ink)]">
+                    <span className="font-semibold text-[var(--mp-brand)]">Action: </span>
                     {alert.recommendedAction}
                   </div>
                 </div>
@@ -219,29 +202,27 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Quick Tables: Monitored Products & Recent Scrape Jobs */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Catalog Preview */}
-          <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 flex flex-col justify-between">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="mp-surface p-5 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold text-slate-900">Catalog Snapshots</h3>
-                <Link href="/dashboard/products" className="text-xs text-[#0052CC] font-semibold hover:underline">
-                  Full Catalog &rarr;
+                <h3 className="text-[15px] font-semibold text-[var(--mp-ink)]">Catalog</h3>
+                <Link href="/dashboard/products" className="text-[12px] text-[var(--mp-brand)] font-semibold hover:underline">
+                  Full catalog →
                 </Link>
               </div>
 
               {products.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-400">
-                  No products added yet. Add an ASIN or FSN to get started.
+                <div className="text-center py-8 text-[13px] text-[var(--mp-ink-subtle)]">
+                  No products yet. Add an ASIN or FSN to start.
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-[var(--mp-border-subtle)]">
                   {products.slice(0, 4).map((p) => (
-                    <div key={p.id} className="py-2.5 flex items-center justify-between text-xs">
+                    <div key={p.id} className="py-2.5 flex items-center justify-between text-[13px]">
                       <div className="min-w-0 pr-3">
-                        <div className="font-semibold text-slate-900 truncate max-w-xs">{p.title}</div>
-                        <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
+                        <div className="font-semibold text-[var(--mp-ink)] truncate max-w-xs">{p.title}</div>
+                        <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-[var(--mp-ink-subtle)]">
                           <Badge variant={p.marketplace === 'AMAZON_IN' ? 'amazon' : 'flipkart'} size="sm">
                             {p.marketplace === 'AMAZON_IN' ? 'Amazon' : 'Flipkart'}
                           </Badge>
@@ -249,13 +230,13 @@ export default function DashboardPage() {
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="font-bold text-slate-900">
+                        <div className="font-semibold text-[var(--mp-ink)] tabular-nums">
                           {p.latestSnapshot?.sellingPriceMinor
                             ? `₹${(p.latestSnapshot.sellingPriceMinor / 100).toLocaleString('en-IN')}`
                             : 'Unfetched'}
                         </div>
                         {p.latestSnapshot && (
-                          <div className="text-[10px] text-emerald-600 font-medium">
+                          <div className="text-[11px] text-emerald-600 font-medium">
                             {p.latestSnapshot.availabilityStatus}
                           </div>
                         )}
@@ -266,38 +247,34 @@ export default function DashboardPage() {
               )}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-              <span className="text-slate-500">Add identifiers manually or bulk upload CSV</span>
-              <Link
-                href="/dashboard/products"
-                className="font-semibold text-[#0052CC] hover:underline"
-              >
-                + Add Product
+            <div className="mt-4 pt-3 border-t border-[var(--mp-border-subtle)] flex justify-between items-center text-[12px]">
+              <span className="text-[var(--mp-ink-subtle)]">Manual add or CSV upload</span>
+              <Link href="/dashboard/products" className="font-semibold text-[var(--mp-brand)] hover:underline">
+                + Add product
               </Link>
             </div>
           </div>
 
-          {/* Recent Jobs */}
-          <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-5 flex flex-col justify-between">
+          <div className="mp-surface p-5 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold text-slate-900">Recent Fetch Jobs</h3>
-                <Link href="/dashboard/jobs" className="text-xs text-[#0052CC] font-semibold hover:underline">
-                  All Jobs &rarr;
+                <h3 className="text-[15px] font-semibold text-[var(--mp-ink)]">Recent jobs</h3>
+                <Link href="/dashboard/jobs" className="text-[12px] text-[var(--mp-brand)] font-semibold hover:underline">
+                  All jobs →
                 </Link>
               </div>
 
               {jobs.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-400">
-                  No fetch runs yet. Click "Start Marketplace Fetch" above.
+                <div className="text-center py-8 text-[13px] text-[var(--mp-ink-subtle)]">
+                  No fetch runs yet. Start a fetch above.
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-[var(--mp-border-subtle)]">
                   {jobs.slice(0, 4).map((j) => (
-                    <div key={j.id} className="py-2.5 flex items-center justify-between text-xs">
+                    <div key={j.id} className="py-2.5 flex items-center justify-between text-[13px]">
                       <div>
-                        <div className="font-semibold text-slate-800">{j.id}</div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="font-semibold text-[var(--mp-ink)]">{j.id}</div>
+                        <div className="text-[11px] text-[var(--mp-ink-subtle)]">
                           {new Date(j.createdAt).toLocaleDateString('en-IN', {
                             month: 'short',
                             day: 'numeric',
@@ -307,7 +284,7 @@ export default function DashboardPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-[var(--mp-ink-subtle)]">
                           {j.successCount}/{j.uniqueTargets} targets
                         </span>
                         <Badge
@@ -323,10 +300,10 @@ export default function DashboardPage() {
               )}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
-              <span className="text-slate-500">Deduplicated per pincode & settled on success</span>
-              <Link href="/dashboard/fetch" className="font-semibold text-[#0052CC] hover:underline">
-                New Scrape Quote &rarr;
+            <div className="mt-4 pt-3 border-t border-[var(--mp-border-subtle)] flex justify-between items-center text-[12px]">
+              <span className="text-[var(--mp-ink-subtle)]">Settled on success only</span>
+              <Link href="/dashboard/fetch" className="font-semibold text-[var(--mp-brand)] hover:underline">
+                New quote →
               </Link>
             </div>
           </div>

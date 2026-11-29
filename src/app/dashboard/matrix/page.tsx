@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge } from '@/components/ui/Badge';
+import { Badge, Select } from '@/components/ui';
 import { SkuIntelligenceView } from '@/components/dashboard/SkuIntelligenceView';
 import {
   TrendingUp,
@@ -18,7 +18,7 @@ import {
   ArrowRight,
   Sliders,
   Layers,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 function PriceMatrixContent() {
   const searchParams = useSearchParams();
@@ -148,31 +148,31 @@ function PriceMatrixContent() {
               <Filter className="w-3.5 h-3.5" />
               <span>Location / Pincode:</span>
             </div>
-            <select
+            <Select
               value={selectedPincode}
-              onChange={(e) => setSelectedPincode(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-300 rounded bg-white font-medium text-slate-800 focus:outline-none"
-            >
-              <option value="ALL">All Indian Pincodes</option>
-              {pincodes.map((pin) => (
-                <option key={pin.id} value={pin.pincode}>
-                  {pin.pincode} - {pin.label || 'India'}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedPincode}
+              isSearchable
+              options={[
+                { label: 'All Indian Pincodes', value: 'ALL' },
+                ...pincodes.map((pin) => ({
+                  value: pin.pincode,
+                  label: `${pin.pincode} - ${pin.label || 'India'}`,
+                })),
+              ]}
+            />
           </div>
 
           <div className="flex items-center gap-2">
             <span className="text-slate-500">Marketplace:</span>
-            <select
+            <Select
               value={selectedMarketplace}
-              onChange={(e) => setSelectedMarketplace(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-300 rounded bg-white font-medium text-slate-800 focus:outline-none"
-            >
-              <option value="ALL">All Marketplaces</option>
-              <option value="AMAZON_IN">Amazon India</option>
-              <option value="FLIPKART">Flipkart</option>
-            </select>
+              onChange={setSelectedMarketplace}
+              options={[
+                { label: 'All Marketplaces', value: 'ALL' },
+                { label: 'Amazon India', value: 'AMAZON_IN' },
+                { label: 'Flipkart', value: 'FLIPKART' },
+              ]}
+            />
           </div>
         </div>
 

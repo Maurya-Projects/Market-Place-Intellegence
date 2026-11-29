@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge } from '@/components/ui/Badge';
-import { MessageSquare, Star, Filter, ThumbsUp, ThumbsDown, CheckCircle } from 'lucide-react';
+import { Badge, Select } from '@/components/ui';
+import { MessageSquare, Star, Filter, ThumbsUp, ThumbsDown, CheckCircle } from '@/components/ui/icons';
 
 export default function ReviewsPage() {
   const [reviews, setReviews] = useState<any[]>([]);
@@ -49,16 +49,16 @@ export default function ReviewsPage() {
 
           <div className="flex items-center gap-2 text-xs">
             <span className="text-slate-500 font-semibold">Filter Sentiment:</span>
-            <select
+            <Select
               value={sentimentFilter}
-              onChange={(e) => setSentimentFilter(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-300 rounded bg-white font-medium text-slate-800 focus:outline-none"
-            >
-              <option value="ALL">All Sentiments</option>
-              <option value="POSITIVE">Positive Only</option>
-              <option value="NEGATIVE">Negative Only (Defect Signal)</option>
-              <option value="NEUTRAL">Neutral</option>
-            </select>
+              onChange={setSentimentFilter}
+              options={[
+                { label: 'All Sentiments', value: 'ALL' },
+                { label: 'Positive Only', value: 'POSITIVE' },
+                { label: 'Negative Only (Defect Signal)', value: 'NEGATIVE' },
+                { label: 'Neutral', value: 'NEUTRAL' },
+              ]}
+            />
           </div>
         </div>
 

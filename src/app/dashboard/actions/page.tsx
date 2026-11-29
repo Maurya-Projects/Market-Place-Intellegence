@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge } from '@/components/ui/Badge';
+import { Badge, Select } from '@/components/ui';
 import {
   Zap,
   CheckCircle,
@@ -13,7 +13,7 @@ import {
   TrendingDown,
   ShieldCheck,
   Package,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 export default function ActionCenterPage() {
   const [alerts, setAlerts] = useState<any[]>([]);
@@ -66,16 +66,16 @@ export default function ActionCenterPage() {
 
           <div className="flex items-center gap-2 text-xs">
             <span className="text-slate-500">Filter Status:</span>
-            <select
+            <Select
               value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-300 rounded bg-white font-medium text-slate-800 focus:outline-none"
-            >
-              <option value="new">New Actions</option>
-              <option value="acknowledged">Acknowledged</option>
-              <option value="resolved">Resolved</option>
-              <option value="ALL">All Actions</option>
-            </select>
+              onChange={setFilterStatus}
+              options={[
+                { label: 'New Actions', value: 'new' },
+                { label: 'Acknowledged', value: 'acknowledged' },
+                { label: 'Resolved', value: 'resolved' },
+                { label: 'All Actions', value: 'ALL' },
+              ]}
+            />
           </div>
         </div>
 

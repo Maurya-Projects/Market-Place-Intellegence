@@ -3,8 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge } from '@/components/ui/Badge';
-import { Modal } from '@/components/ui/Modal';
+import { Badge, DataTable, Modal, Select } from '@/components/ui';
 import {
   Package,
   Plus,
@@ -21,7 +20,7 @@ import {
   RefreshCw,
   Coins,
   Lock,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import Papa from 'papaparse';
 
 export default function ProductsPage() {
@@ -361,8 +360,8 @@ export default function ProductsPage() {
         )}
 
         {/* Filters and Search Bar */}
-        <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
-          <form onSubmit={handleSearchSubmit} className="flex-1 w-full md:w-auto relative">
+        <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center gap-3 text-xs min-w-0">
+          <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 w-full relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
@@ -373,173 +372,173 @@ export default function ProductsPage() {
             />
           </form>
 
-          <div className="flex items-center gap-2 w-full md:w-auto justify-end">
-            <div className="flex items-center gap-1.5 text-slate-500">
-              <Filter className="w-3.5 h-3.5" />
-              <span>Marketplace:</span>
-            </div>
-            <select
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <Select
+              className="w-[7.75rem]"
               value={marketplaceFilter}
-              onChange={(e) => setMarketplaceFilter(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-200 rounded bg-white font-medium text-slate-700 focus:outline-none"
-            >
-              <option value="ALL">All Marketplaces</option>
-              <option value="AMAZON_IN">Amazon India</option>
-              <option value="FLIPKART">Flipkart</option>
-            </select>
+              onChange={setMarketplaceFilter}
+              options={[
+                { label: 'All markets', value: 'ALL' },
+                { label: 'Amazon', value: 'AMAZON_IN' },
+                { label: 'Flipkart', value: 'FLIPKART' },
+              ]}
+            />
 
-            <select
+            <Select
+              className="w-[7.25rem]"
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-200 rounded bg-white font-medium text-slate-700 focus:outline-none"
-            >
-              <option value="ALL">All Products</option>
-              <option value="own">Our Products</option>
-              <option value="competitor">Competitors</option>
-            </select>
+              onChange={setTypeFilter}
+              options={[
+                { label: 'All types', value: 'ALL' },
+                { label: 'Our SKUs', value: 'own' },
+                { label: 'Competitors', value: 'competitor' },
+              ]}
+            />
           </div>
         </div>
 
         {/* Products Table */}
-        <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
-                  <th className="py-3 px-4">Marketplace</th>
-                  <th className="py-3 px-4">Identifier / SKU</th>
-                  <th className="py-3 px-4">Product Title</th>
-                  <th className="py-3 px-4">Type</th>
-                  <th className="py-3 px-4">Latest Price</th>
-                  <th className="py-3 px-4">Stock Status</th>
-                  <th className="py-3 px-4">Competitors</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {loading ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-400 text-xs">
-                      Loading products...
-                    </td>
-                  </tr>
-                ) : products.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-400 text-xs">
-                      No products found matching your search.
-                    </td>
-                  </tr>
-                ) : (
-                  products.map((p) => {
-                    const snap = p.latestSnapshot;
-                    return (
-                      <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-4">
-                          <Badge variant={p.marketplace === 'AMAZON_IN' ? 'amazon' : 'flipkart'} size="sm">
-                            {p.marketplace === 'AMAZON_IN' ? 'Amazon' : 'Flipkart'}
-                          </Badge>
-                        </td>
-                        <td className="py-3 px-4 font-mono font-medium text-slate-900">
-                          <div>{p.identifier}</div>
-                          {p.sku && <div className="text-[10px] text-slate-400 font-sans">{p.sku}</div>}
-                        </td>
-                        <td className="py-3 px-4 max-w-xs">
-                          <Link
-                            href={`/dashboard/products/${p.id}`}
-                            className="font-semibold text-slate-900 hover:text-[#0052CC] line-clamp-1"
-                          >
-                            {p.title}
-                          </Link>
-                          <div className="text-[11px] text-slate-400 mt-0.5">{p.brand}</div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                              p.productType === 'own'
-                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                : 'bg-amber-50 text-amber-700 border border-amber-200'
-                            }`}
-                          >
-                            {p.productType === 'own' ? 'Our Brand' : 'Competitor'}
+        <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden min-w-0">
+          <DataTable
+            className="mp-data-table"
+            isLoading={loading}
+            emptyView="No products found matching your search."
+            head={[
+              { key: 'marketplace', content: 'Marketplace' },
+              { key: 'identifier', content: 'Identifier / SKU' },
+              { key: 'title', content: 'Product Title' },
+              { key: 'type', content: 'Type' },
+              { key: 'price', content: 'Latest Price' },
+              { key: 'stock', content: 'Stock Status' },
+              { key: 'competitors', content: 'Competitors' },
+              { key: 'actions', content: 'Actions' },
+            ]}
+            rows={products.map((p) => {
+              const snap = p.latestSnapshot;
+              return {
+                key: p.id,
+                cells: [
+                  {
+                    key: p.marketplace,
+                    content: (
+                      <Badge variant={p.marketplace === 'AMAZON_IN' ? 'amazon' : 'flipkart'} size="sm">
+                        {p.marketplace === 'AMAZON_IN' ? 'Amazon' : 'Flipkart'}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    key: p.identifier,
+                    content: (
+                      <div className="font-mono font-medium text-slate-900">
+                        <div>{p.identifier}</div>
+                        {p.sku && <div className="text-[10px] text-slate-400 font-sans">{p.sku}</div>}
+                      </div>
+                    ),
+                  },
+                  {
+                    key: p.title,
+                    content: (
+                      <div className="max-w-xs">
+                        <Link
+                          href={`/dashboard/products/${p.id}`}
+                          className="font-semibold text-slate-900 hover:text-[#0052CC] line-clamp-1"
+                        >
+                          {p.title}
+                        </Link>
+                        <div className="text-[11px] text-slate-400 mt-0.5">{p.brand}</div>
+                      </div>
+                    ),
+                  },
+                  {
+                    key: p.productType,
+                    content: (
+                      <Badge variant={p.productType === 'own' ? 'info' : 'warning'} size="sm">
+                        {p.productType === 'own' ? 'Our Brand' : 'Competitor'}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    key: snap?.sellingPriceMinor ?? 'pending',
+                    content: snap ? (
+                      <div>
+                        <span className="font-bold text-slate-900">
+                          ₹{(snap.sellingPriceMinor / 100).toLocaleString('en-IN')}
+                        </span>
+                        {snap.discountPct > 0 && (
+                          <span className="text-[10px] text-emerald-600 font-semibold ml-1.5">
+                            {snap.discountPct}% off
                           </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          {snap ? (
-                            <div>
-                              <span className="font-bold text-slate-900">
-                                ₹{(snap.sellingPriceMinor / 100).toLocaleString('en-IN')}
-                              </span>
-                              {snap.discountPct > 0 && (
-                                <span className="text-[10px] text-emerald-600 font-semibold ml-1.5">
-                                  {snap.discountPct}% off
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-slate-400 text-[11px]">Pending fetch</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          {snap ? (
-                            <Badge
-                              variant={
-                                snap.availabilityStatus === 'IN_STOCK'
-                                  ? 'success'
-                                  : snap.availabilityStatus === 'OUT_OF_STOCK'
-                                  ? 'danger'
-                                  : 'warning'
-                              }
-                              size="sm"
-                            >
-                              {snap.availabilityStatus.replace('_', ' ')}
-                            </Badge>
-                          ) : (
-                            <span className="text-slate-400 text-[11px]">—</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          {p.productType === 'own' ? (
-                            <button
-                              onClick={() => {
-                                setSelectedOurProduct(p);
-                                setIsMapOpen(true);
-                              }}
-                              className="inline-flex items-center gap-1 text-[11px] text-[#0052CC] font-semibold hover:underline"
-                            >
-                              <Link2 className="w-3.5 h-3.5" />
-                              <span>{p.competitorsCount} mapped</span>
-                            </button>
-                          ) : (
-                            <span className="text-slate-400 text-[11px]">—</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Link
-                              href={`/dashboard/products/${p.id}`}
-                              className="text-[#0052CC] font-semibold hover:underline"
-                            >
-                              View &rarr;
-                            </Link>
-                            {userRole !== 'viewer' && (
-                              <button
-                                onClick={() => handleDeleteProduct(p.id)}
-                                disabled={deletingId === p.id}
-                                title="Archive product"
-                                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors disabled:opacity-40"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-slate-400 text-[11px]">Pending fetch</span>
+                    ),
+                  },
+                  {
+                    key: snap?.availabilityStatus ?? 'none',
+                    content: snap ? (
+                      <Badge
+                        variant={
+                          snap.availabilityStatus === 'IN_STOCK'
+                            ? 'success'
+                            : snap.availabilityStatus === 'OUT_OF_STOCK'
+                              ? 'danger'
+                              : 'warning'
+                        }
+                        size="sm"
+                      >
+                        {snap.availabilityStatus.replace('_', ' ')}
+                      </Badge>
+                    ) : (
+                      <span className="text-slate-400 text-[11px]">—</span>
+                    ),
+                  },
+                  {
+                    key: `comp-${p.id}`,
+                    content:
+                      p.productType === 'own' ? (
+                        <button
+                          onClick={() => {
+                            setSelectedOurProduct(p);
+                            setIsMapOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1 text-[11px] text-[#0052CC] font-semibold hover:underline"
+                        >
+                          <Link2 className="w-3.5 h-3.5" />
+                          <span>{p.competitorsCount} mapped</span>
+                        </button>
+                      ) : (
+                        <span className="text-slate-400 text-[11px]">—</span>
+                      ),
+                  },
+                  {
+                    key: `actions-${p.id}`,
+                    content: (
+                      <div className="flex items-center justify-end gap-2">
+                        <Link
+                          href={`/dashboard/products/${p.id}`}
+                          className="text-[#0052CC] font-semibold hover:underline"
+                        >
+                          View →
+                        </Link>
+                        {userRole !== 'viewer' && (
+                          <button
+                            onClick={() => handleDeleteProduct(p.id)}
+                            disabled={deletingId === p.id}
+                            title="Archive product"
+                            className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors disabled:opacity-40"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ),
+                  },
+                ],
+              };
+            })}
+          />
         </div>
       </div>
 
@@ -569,14 +568,16 @@ export default function ProductsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Marketplace *</label>
-              <select
+              <Select
+                inputId="add-product-marketplace"
+                className="w-full"
                 value={marketplace}
-                onChange={(e) => setMarketplace(e.target.value)}
-                className="w-full p-2 border border-slate-300 rounded focus:border-[#0052CC] focus:outline-none"
-              >
-                <option value="AMAZON_IN">Amazon India (ASIN)</option>
-                <option value="FLIPKART">Flipkart (FSN)</option>
-              </select>
+                onChange={setMarketplace}
+                options={[
+                  { label: 'Amazon India (ASIN)', value: 'AMAZON_IN' },
+                  { label: 'Flipkart (FSN)', value: 'FLIPKART' },
+                ]}
+              />
             </div>
 
             <div>
@@ -606,14 +607,16 @@ export default function ProductsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Catalog Type</label>
-              <select
+              <Select
+                inputId="add-product-type"
+                className="w-full"
                 value={productType}
-                onChange={(e) => setProductType(e.target.value)}
-                className="w-full p-2 border border-slate-300 rounded focus:border-[#0052CC] focus:outline-none"
-              >
-                <option value="own">Our Brand Product</option>
-                <option value="competitor">Competitor Product</option>
-              </select>
+                onChange={setProductType}
+                options={[
+                  { label: 'Our Brand Product', value: 'own' },
+                  { label: 'Competitor Product', value: 'competitor' },
+                ]}
+              />
             </div>
 
             <div>
@@ -1018,18 +1021,18 @@ export default function ProductsPage() {
                 No competitor products available. Please add a competitor product to your catalog first.
               </div>
             ) : (
-              <select
+              <Select
+                inputId="map-competitor"
+                className="w-full"
                 value={selectedCompId}
-                onChange={(e) => setSelectedCompId(e.target.value)}
-                className="w-full p-2.5 border border-slate-300 rounded focus:border-[#0052CC] focus:outline-none"
-              >
-                <option value="">-- Choose Competitor Product --</option>
-                {competitorList.map((comp) => (
-                  <option key={comp.id} value={comp.id}>
-                    [{comp.marketplace === 'AMAZON_IN' ? 'Amazon' : 'Flipkart'}] {comp.brand}: {comp.title} ({comp.identifier})
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedCompId}
+                isSearchable
+                placeholder="Choose competitor product…"
+                options={competitorList.map((comp) => ({
+                  value: comp.id,
+                  label: `[${comp.marketplace === 'AMAZON_IN' ? 'Amazon' : 'Flipkart'}] ${comp.brand}: ${comp.title} (${comp.identifier})`,
+                }))}
+              />
             )}
           </div>
 

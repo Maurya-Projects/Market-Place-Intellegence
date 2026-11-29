@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { Select } from '@/components/ui';
 import {
   Mail,
   Phone,
@@ -16,7 +17,7 @@ import {
   ArrowRight,
   MessageSquare,
   HelpCircle,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -189,17 +190,19 @@ export default function ContactPage() {
                   <label className="font-semibold text-slate-700">
                     Inquiry Topic
                   </label>
-                  <select
+                  <Select
+                    inputId="contact-subject"
                     value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none text-slate-900 bg-white transition-colors"
-                  >
-                    <option value="Custom Volume / Enterprise Inquiry">Custom Volume / Enterprise Inquiry</option>
-                    <option value="Pincode Logistics & Delivery Setup">Pincode Logistics & Delivery Setup</option>
-                    <option value="API Access & Automated Exports">API Access & Automated Exports</option>
-                    <option value="UPI / GST Invoice / Billing Inquiry">UPI / GST Invoice / Billing Inquiry</option>
-                    <option value="General Question / Feedback">General Question / Feedback</option>
-                  </select>
+                    onChange={(subject) => setFormData({ ...formData, subject })}
+                    spacing="default"
+                    options={[
+                      { label: 'Custom Volume / Enterprise Inquiry', value: 'Custom Volume / Enterprise Inquiry' },
+                      { label: 'Pincode Logistics & Delivery Setup', value: 'Pincode Logistics & Delivery Setup' },
+                      { label: 'API Access & Automated Exports', value: 'API Access & Automated Exports' },
+                      { label: 'UPI / GST Invoice / Billing Inquiry', value: 'UPI / GST Invoice / Billing Inquiry' },
+                      { label: 'General Question / Feedback', value: 'General Question / Feedback' },
+                    ]}
+                  />
                 </div>
               </div>
 

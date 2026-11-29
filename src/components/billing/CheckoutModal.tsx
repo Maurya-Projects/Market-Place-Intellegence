@@ -14,7 +14,7 @@ import {
   Building,
   RefreshCw,
   Download,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 interface Pack {
   id: string;

@@ -25,7 +25,7 @@ import {
   Star,
   Download,
   Info,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 interface AttributeOption {
   id: string;

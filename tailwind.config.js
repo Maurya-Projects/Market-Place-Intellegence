@@ -46,14 +46,15 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          '-apple-system',
-          'BlinkMacSystemFont',
-          '"Segoe UI"',
-          'Roboto',
-          '"Helvetica Neue"',
-          'Arial',
+          'var(--font-sans)',
+          'IBM Plex Sans',
+          'ui-sans-serif',
+          'system-ui',
           'sans-serif',
         ],
+      },
+      boxShadow: {
+        float: '0 8px 24px rgba(9, 30, 66, 0.12), 0 0 1px rgba(9, 30, 66, 0.18)',
       },
     },
   },

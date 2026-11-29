@@ -3,7 +3,7 @@
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, Lock, Mail, User, Building, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, Lock, Mail, User, Building, ArrowRight, Eye, EyeOff } from '@/components/ui/icons';
 import { EmailDivider, GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { googleAuthErrorMessage } from '@/lib/google-auth-errors';
 import { BrandLogo } from '@/components/brand/BrandLogo';

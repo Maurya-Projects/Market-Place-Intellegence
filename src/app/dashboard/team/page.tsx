@@ -3,8 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge } from '@/components/ui/Badge';
-import { Modal } from '@/components/ui/Modal';
+import { Badge, Modal, Select } from '@/components/ui';
 import { CheckoutModal } from '@/components/billing/CheckoutModal';
 import {
   Users,
@@ -23,7 +22,7 @@ import {
   AlertCircle,
   HelpCircle,
   ChevronRight,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 interface TeamMember {
   id: string;
@@ -388,16 +387,17 @@ export default function TeamManagementPage() {
                               <span className="text-[11px] text-slate-400 italic">Primary Owner</span>
                             ) : (
                               <div className="flex items-center justify-end gap-2">
-                                <select
+                                <Select
                                   value={m.role}
-                                  onChange={(e) => handleChangeRole(m.id, e.target.value)}
-                                  disabled={m.isCurrentUser}
-                                  className="text-xs bg-white border border-slate-200 rounded px-2 py-1 text-slate-700 font-medium focus:ring-1 focus:ring-[#0052CC]"
-                                >
-                                  <option value="admin">Admin</option>
-                                  <option value="editor">Editor</option>
-                                  <option value="viewer">Reviewer</option>
-                                </select>
+                                  onChange={(role) => handleChangeRole(m.id, role)}
+                                  isDisabled={m.isCurrentUser}
+                                  className="min-w-[120px]"
+                                  options={[
+                                    { label: 'Admin', value: 'admin' },
+                                    { label: 'Editor', value: 'editor' },
+                                    { label: 'Reviewer', value: 'viewer' },
+                                  ]}
+                                />
 
                                 {!m.isCurrentUser && (
                                   <button

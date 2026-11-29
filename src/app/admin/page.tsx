@@ -3,8 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge } from '@/components/ui/Badge';
-import { Modal } from '@/components/ui/Modal';
+import { Badge, DataTable, Modal, Select } from '@/components/ui';
 import {
   ShieldAlert,
   Coins,
@@ -16,7 +15,7 @@ import {
   Check,
   AlertCircle,
   FileText,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 export default function AdminPage() {
   const [data, setData] = useState<any>(null);
@@ -268,47 +267,60 @@ export default function AdminPage() {
             <span className="text-xs text-slate-500">Immutable admin records</span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
-                  <th className="py-2.5 px-4">Timestamp</th>
-                  <th className="py-2.5 px-4">Action</th>
-                  <th className="py-2.5 px-4">Workspace</th>
-                  <th className="py-2.5 px-4">Actor</th>
-                  <th className="py-2.5 px-4">Details / Audit Reason</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {data?.auditLogs?.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-400">
-                      No audit events recorded yet.
-                    </td>
-                  </tr>
-                ) : (
-                  data?.auditLogs?.map((log: any) => (
-                    <tr key={log.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-4 text-slate-500 font-mono text-[11px]">
+          <div className="p-2">
+            <DataTable
+              emptyView="No audit events recorded yet."
+              head={[
+                { key: 'ts', content: 'Timestamp' },
+                { key: 'action', content: 'Action' },
+                { key: 'workspace', content: 'Workspace' },
+                { key: 'actor', content: 'Actor' },
+                { key: 'details', content: 'Details / Audit Reason' },
+              ]}
+              rows={(data?.auditLogs || []).map((log: any) => ({
+                key: log.id,
+                cells: [
+                  {
+                    key: log.createdAt,
+                    content: (
+                      <span className="text-slate-500 font-mono text-[11px]">
                         {new Date(log.createdAt).toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-2.5 px-4">
-                        <Badge variant="warning" size="sm">{log.action}</Badge>
-                      </td>
-                      <td className="py-2.5 px-4 font-semibold text-slate-900">
+                      </span>
+                    ),
+                  },
+                  {
+                    key: log.action,
+                    content: (
+                      <Badge variant="warning" size="sm">
+                        {log.action}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    key: log.workspace?.name || 'Platform',
+                    content: (
+                      <span className="font-semibold text-slate-900">
                         {log.workspace?.name || 'Platform'}
-                      </td>
-                      <td className="py-2.5 px-4 font-mono text-[11px] text-slate-500">
-                        {log.actorType}
-                      </td>
-                      <td className="py-2.5 px-4 text-slate-600 max-w-sm truncate text-[11px]">
+                      </span>
+                    ),
+                  },
+                  {
+                    key: log.actorType,
+                    content: (
+                      <span className="font-mono text-[11px] text-slate-500">{log.actorType}</span>
+                    ),
+                  },
+                  {
+                    key: `details-${log.id}`,
+                    content: (
+                      <span className="text-slate-600 max-w-sm truncate text-[11px] block">
                         {log.afterJson}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                      </span>
+                    ),
+                  },
+                ],
+              }))}
+            />
           </div>
         </div>
       </div>
@@ -329,17 +341,16 @@ export default function AdminPage() {
 
           <div>
             <label className="block font-semibold text-slate-700 mb-1">Select Tenant Workspace *</label>
-            <select
+            <Select
+              inputId="admin-workspace"
               value={selectedWorkspaceId}
-              onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-              className="w-full p-2 border border-slate-300 rounded focus:border-indigo-600 focus:outline-none"
-            >
-              {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  {ws.name} ({ws.availableCredits} cr currently)
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedWorkspaceId}
+              isSearchable
+              options={workspaces.map((ws) => ({
+                value: ws.id,
+                label: `${ws.name} (${ws.availableCredits} cr currently)`,
+              }))}
+            />
           </div>
 
           <div>

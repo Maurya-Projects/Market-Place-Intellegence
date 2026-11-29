@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { Settings, MapPin, Plus, Trash2, CheckCircle, ShieldCheck, Users, Edit2, ArrowRight } from 'lucide-react';
+import { Settings, MapPin, Plus, Trash2, CheckCircle, ShieldCheck, Users, Edit2, ArrowRight } from '@/components/ui/icons';
 
 export default function SettingsPage() {
   const [workspace, setWorkspace] = useState<any>(null);
