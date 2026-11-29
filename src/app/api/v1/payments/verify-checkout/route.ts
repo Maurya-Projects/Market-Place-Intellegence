@@ -21,6 +21,7 @@ export async function POST(req: NextRequest) {
 
     const result = await verifyAndConfirmCheckoutPayment({
       internalOrderId,
+      workspaceId: auth.workspace.id,
       razorpayOrderId,
       razorpayPaymentId,
       razorpaySignature,

@@ -6,17 +6,17 @@ import {
   atomicSettleAndRelease,
   grantCreditsFromPayment,
   InsufficientCreditsError,
-} from '../src/lib/billing/wallet.js';
+} from '../src/lib/billing/wallet.ts';
 import {
   verifyRazorpaySignature,
   verifyRazorpayPaymentSignature,
   verifyAndConfirmCheckoutPayment,
   generateSandboxWebhookPayload,
   processVerifiedPaymentWebhook,
-} from '../src/lib/payments/razorpay.js';
+} from '../src/lib/payments/razorpay.ts';
 import crypto from 'crypto';
-import { calculateScrapeQuote } from '../src/lib/quotes/quote-engine.js';
-import { defaultScraperProvider } from '../src/lib/scraper/adapter.js';
+import { calculateScrapeQuote } from '../src/lib/quotes/quote-engine.ts';
+import { defaultScraperProvider } from '../src/lib/scraper/adapter.ts';
 
 const prisma = new PrismaClient();
 
@@ -213,6 +213,16 @@ test('MarketPulse AI Financial & Core Architecture Test Suite', async (t) => {
 
     const razorpayOrderId = `order_rzp_${Date.now()}`;
     const razorpayPaymentId = `pay_rzp_${Date.now()}`;
+    await prisma.payment.create({
+      data: {
+        workspaceId: workspace.id,
+        orderId: order.id,
+        provider: 'razorpay',
+        providerOrderId: razorpayOrderId,
+        status: 'created',
+        amountMinor: 94282,
+      },
+    });
     const secret = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret_demo_987654321';
 
     const validSignature = crypto
@@ -235,6 +245,7 @@ test('MarketPulse AI Financial & Core Architecture Test Suite', async (t) => {
     // Confirm checkout payment on backend
     const confirmResult = await verifyAndConfirmCheckoutPayment({
       internalOrderId: order.id,
+      workspaceId: workspace.id,
       razorpayOrderId,
       razorpayPaymentId,
       razorpaySignature: validSignature,
@@ -251,6 +262,162 @@ test('MarketPulse AI Financial & Core Architecture Test Suite', async (t) => {
     const invoice = await prisma.invoice.findFirst({ where: { orderId: order.id } });
     assert.ok(invoice, 'Tax invoice must be generated');
     assert.ok(invoice.taxBreakdownJson.includes('18% GST'));
+  });
+
+  await t.test('8. Checkout signature cannot grant a different order', async () => {
+    const stamp = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+    const cheapProviderOrderId = `order_cheap_${stamp}`;
+    const paidProviderOrderId = `order_paid_${stamp}`;
+    const razorpayPaymentId = `pay_mismatch_${stamp}`;
+
+    const cheapOrder = await prisma.order.create({
+      data: {
+        workspaceId: workspace.id,
+        orderNumber: `CHEAP-${stamp}`,
+        orderType: 'credit_pack',
+        status: 'pending_payment',
+        subtotalMinor: 10000,
+        taxMinor: 1800,
+        totalMinor: 11800,
+        creditsToGrant: 10,
+        idempotencyKey: `cheap-${stamp}`,
+      },
+    });
+    const targetOrder = await prisma.order.create({
+      data: {
+        workspaceId: workspace.id,
+        orderNumber: `TARGET-${stamp}`,
+        orderType: 'credit_pack',
+        status: 'pending_payment',
+        subtotalMinor: 20000,
+        taxMinor: 3600,
+        totalMinor: 23600,
+        creditsToGrant: 25,
+        idempotencyKey: `target-${stamp}`,
+      },
+    });
+    await prisma.payment.create({
+      data: {
+        workspaceId: workspace.id,
+        orderId: cheapOrder.id,
+        provider: 'razorpay',
+        providerOrderId: cheapProviderOrderId,
+        status: 'created',
+        amountMinor: 11800,
+      },
+    });
+    await prisma.payment.create({
+      data: {
+        workspaceId: workspace.id,
+        orderId: targetOrder.id,
+        provider: 'razorpay',
+        providerOrderId: paidProviderOrderId,
+        status: 'created',
+        amountMinor: 23600,
+      },
+    });
+
+    const secret = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret_demo_987654321';
+    const signatureForCheapOrder = crypto
+      .createHmac('sha256', secret)
+      .update(`${cheapProviderOrderId}|${razorpayPaymentId}`)
+      .digest('hex');
+
+    const walletBefore = await prisma.wallet.findUnique({ where: { workspaceId: workspace.id } });
+
+    await assert.rejects(
+      () => verifyAndConfirmCheckoutPayment({
+        internalOrderId: targetOrder.id,
+        workspaceId: workspace.id,
+        razorpayOrderId: cheapProviderOrderId,
+        razorpayPaymentId,
+        razorpaySignature: signatureForCheapOrder,
+      }),
+      /Payment does not match this order/
+    );
+
+    const targetAfter = await prisma.order.findUnique({ where: { id: targetOrder.id } });
+    const walletAfter = await prisma.wallet.findUnique({ where: { workspaceId: workspace.id } });
+    assert.strictEqual(targetAfter.status, 'pending_payment');
+    assert.strictEqual(walletAfter.availableCredits, walletBefore.availableCredits);
+  });
+
+  await t.test('9. Same order is granted once even with checkout and webhook keys', async () => {
+    const stamp = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+    const order = await prisma.order.create({
+      data: {
+        workspaceId: workspace.id,
+        orderNumber: `ONCE-${stamp}`,
+        orderType: 'credit_pack',
+        status: 'pending_payment',
+        subtotalMinor: 10000,
+        taxMinor: 1800,
+        totalMinor: 11800,
+        creditsToGrant: 40,
+        idempotencyKey: `once-${stamp}`,
+      },
+    });
+
+    const walletBefore = await prisma.wallet.findUnique({ where: { workspaceId: workspace.id } });
+    const first = await grantCreditsFromPayment({
+      workspaceId: workspace.id,
+      orderId: order.id,
+      creditsToGrant: 40,
+      idempotencyKey: `checkout-grant-${order.id}`,
+    });
+    const second = await grantCreditsFromPayment({
+      workspaceId: workspace.id,
+      orderId: order.id,
+      creditsToGrant: 40,
+      idempotencyKey: `webhook-grant-${order.id}`,
+    });
+
+    const walletAfter = await prisma.wallet.findUnique({ where: { workspaceId: workspace.id } });
+    assert.strictEqual(first.success, true);
+    assert.notStrictEqual(first.alreadyProcessed, true);
+    assert.strictEqual(second.alreadyProcessed, true);
+    assert.strictEqual(walletAfter.availableCredits, walletBefore.availableCredits + 40);
+  });
+
+  await t.test('10. Webhook with a mismatched amount does not grant credits', async () => {
+    const stamp = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+    const order = await prisma.order.create({
+      data: {
+        workspaceId: workspace.id,
+        orderNumber: `AMT-${stamp}`,
+        orderType: 'credit_pack',
+        status: 'pending_payment',
+        subtotalMinor: 19900,
+        taxMinor: 3582,
+        totalMinor: 23482,
+        creditsToGrant: 100,
+        idempotencyKey: `amt-${stamp}`,
+      },
+    });
+    const providerOrderId = `test_amt_order_${stamp}`;
+    await prisma.payment.create({
+      data: {
+        workspaceId: workspace.id,
+        orderId: order.id,
+        provider: 'razorpay',
+        providerOrderId,
+        status: 'created',
+        amountMinor: 23482,
+      },
+    });
+
+    const walletBefore = await prisma.wallet.findUnique({ where: { workspaceId: workspace.id } });
+    const { payload, eventId } = generateSandboxWebhookPayload(providerOrderId, 100);
+
+    await assert.rejects(
+      () => processVerifiedPaymentWebhook(payload, eventId),
+      /Paid amount does not match order total/
+    );
+
+    const orderAfter = await prisma.order.findUnique({ where: { id: order.id } });
+    const walletAfter = await prisma.wallet.findUnique({ where: { workspaceId: workspace.id } });
+    assert.strictEqual(orderAfter.status, 'pending_payment');
+    assert.strictEqual(walletAfter.availableCredits, walletBefore.availableCredits);
   });
 });
 

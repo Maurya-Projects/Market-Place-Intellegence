@@ -179,11 +179,12 @@ export function verifyRazorpayPaymentSignature(params: {
  */
 export async function verifyAndConfirmCheckoutPayment(params: {
   internalOrderId: string;
+  workspaceId: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
   razorpaySignature: string;
 }) {
-  const { internalOrderId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = params;
+  const { internalOrderId, workspaceId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = params;
 
   // 1. Verify cryptographic signature
   const isValid = verifyRazorpayPaymentSignature({
@@ -202,8 +203,15 @@ export async function verifyAndConfirmCheckoutPayment(params: {
     include: { payments: true },
   });
 
-  if (!order) {
+  if (!order || order.workspaceId !== workspaceId) {
     throw new Error(`Order ${internalOrderId} not found.`);
+  }
+
+  const matchedPayment = order.payments.find(
+    (p) => p.providerOrderId === razorpayOrderId && p.amountMinor === order.totalMinor
+  );
+  if (!matchedPayment) {
+    throw new Error('Payment does not match this order.');
   }
 
   // Idempotency: If order is already paid, return early
@@ -231,18 +239,26 @@ export async function verifyAndConfirmCheckoutPayment(params: {
     description: `Purchased ${order.creditsToGrant} credits via Order ${order.orderNumber} (${razorpayPaymentId})`,
   });
 
-  // 4. Update payment record
-  const existingPayment = order.payments.find((p) => p.providerOrderId === razorpayOrderId) || order.payments[0];
-  if (existingPayment) {
-    await prisma.payment.update({
-      where: { id: existingPayment.id },
-      data: {
-        status: 'paid',
-        providerPaymentId: razorpayPaymentId,
-        paidAt: new Date(),
-        rawMetadata: JSON.stringify({ razorpayOrderId, razorpayPaymentId, verifiedAt: new Date() }),
-      },
-    });
+  // 4. Update the payment that matches this signed Razorpay order
+  await prisma.payment.update({
+    where: { id: matchedPayment.id },
+    data: {
+      status: 'paid',
+      providerPaymentId: razorpayPaymentId,
+      paidAt: new Date(),
+      rawMetadata: JSON.stringify({ razorpayOrderId, razorpayPaymentId, verifiedAt: new Date() }),
+    },
+  });
+
+  if (grantResult.alreadyProcessed) {
+    return {
+      success: true,
+      alreadyPaid: true,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      creditsGranted: order.creditsToGrant,
+      availableCredits: grantResult.availableCredits,
+    };
   }
 
   // 5. Generate Tax Invoice
@@ -314,6 +330,11 @@ export async function processVerifiedPaymentWebhook(payload: any, eventId: strin
     throw new Error(`Order for payment ${payment.id} not found.`);
   }
 
+  const paidAmount = paymentEntity?.amount;
+  if (paidAmount !== order.totalMinor || payment.amountMinor !== order.totalMinor) {
+    throw new Error('Paid amount does not match order total.');
+  }
+
   // Idempotency: If order is already paid, do not grant credits again!
   if (order.status === 'paid') {
     return { success: true, alreadyPaid: true, orderId: order.id };
@@ -342,6 +363,16 @@ export async function processVerifiedPaymentWebhook(payload: any, eventId: strin
       rawMetadata: JSON.stringify(payload),
     },
   });
+
+  if (grantResult.alreadyProcessed) {
+    return {
+      success: true,
+      alreadyPaid: true,
+      orderId: order.id,
+      creditsGranted: order.creditsToGrant,
+      availableCredits: grantResult.availableCredits,
+    };
+  }
 
   // 3. Generate Tax Invoice
   let billingName = 'Marketplace Seller';

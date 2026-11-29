@@ -282,6 +282,26 @@ export async function grantCreditsFromPayment(params: {
       };
     }
 
+    // Claim the order before crediting so checkout and webhook keys cannot both grant.
+    const claimed = await tx.order.updateMany({
+      where: { id: orderId, status: 'pending_payment' },
+      data: { status: 'paid' },
+    });
+    if (claimed.count === 0) {
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (order?.status === 'paid') {
+        const currentWallet = await tx.wallet.findUnique({ where: { workspaceId } });
+        return {
+          success: true,
+          alreadyProcessed: true,
+          availableCredits: currentWallet?.availableCredits ?? 0,
+        };
+      }
+      throw new Error(
+        order ? `Order ${orderId} cannot be paid from status ${order.status}.` : `Order ${orderId} not found.`
+      );
+    }
+
     let wallet = await tx.wallet.findUnique({
       where: { workspaceId },
     });
@@ -318,12 +338,6 @@ export async function grantCreditsFromPayment(params: {
         description: description || `Purchased ${creditsToGrant} credits via Order ${orderId}`,
         createdBy: 'webhook:razorpay',
       },
-    });
-
-    // Mark order as paid
-    await tx.order.update({
-      where: { id: orderId },
-      data: { status: 'paid' },
     });
 
     return {

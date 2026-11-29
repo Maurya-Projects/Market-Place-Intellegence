@@ -3,7 +3,7 @@
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, Lock, Mail, ArrowRight } from 'lucide-react';
+import { AlertCircle, Lock, Mail, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { EmailDivider, GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { googleAuthErrorMessage } from '@/lib/google-auth-errors';
 
@@ -20,6 +20,7 @@ function LoginForm() {
   const params = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const shownError = error || googleAuthErrorMessage(params.get('error'));
@@ -101,23 +102,26 @@ function LoginForm() {
             </div>
 
             <div>
-              <div className="flex justify-between items-center mb-1">
-                <label className="font-semibold text-slate-700">Password</label>
-                {process.env.NODE_ENV !== 'production' && (
-                  <span className="text-[11px] text-slate-400">Default: Password123!</span>
-                )}
-              </div>
+              <label className="block font-semibold text-slate-700 mb-1">Password</label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded text-xs focus:outline-none focus:border-[#0052CC]"
+                  className="w-full pl-9 pr-9 py-2 border border-slate-300 rounded text-xs focus:outline-none focus:border-[#0052CC]"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
