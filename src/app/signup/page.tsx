@@ -1,12 +1,23 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { AlertCircle, Lock, Mail, User, Building, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { AlertCircle, Lock, Mail, User, Building, ArrowRight } from 'lucide-react';
+import { EmailDivider, GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { googleAuthErrorMessage } from '@/lib/google-auth-errors';
 
 export default function SignupPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F4F5F7]" />}>
+      <SignupForm />
+    </Suspense>
+  );
+}
+
+function SignupForm() {
   const router = useRouter();
+  const params = useSearchParams();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,6 +25,7 @@ export default function SignupPage() {
   const [marketplace, setMarketplace] = useState('AMAZON_IN');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const shownError = error || googleAuthErrorMessage(params.get('error'));
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,12 +77,15 @@ export default function SignupPage() {
 
       <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-xl sm:px-10 text-xs">
-          {error && (
-            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-center gap-2">
+          {shownError && (
+            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-center gap-2" role="alert">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <span>{shownError}</span>
             </div>
           )}
+
+          <GoogleSignInButton from="signup" />
+          <EmailDivider />
 
           <form onSubmit={handleSignup} className="space-y-4">
             <div>
@@ -80,6 +95,7 @@ export default function SignupPage() {
                 <input
                   type="text"
                   required
+                  autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Vikram Mehta"
@@ -95,6 +111,7 @@ export default function SignupPage() {
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="vikram@brandname.in"
@@ -110,6 +127,7 @@ export default function SignupPage() {
                 <input
                   type="text"
                   required
+                  autoComplete="organization"
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
                   placeholder="e.g. Acme Consumer Brands"
@@ -126,6 +144,8 @@ export default function SignupPage() {
                   type="password"
                   required
                   minLength={8}
+                  maxLength={128}
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimum 8 characters"

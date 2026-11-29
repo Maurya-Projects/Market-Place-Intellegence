@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, createSessionToken, TOKEN_COOKIE_NAME } from '@/lib/auth';
+import { createAccountWithWorkspace } from '@/lib/accounts';
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { email, password, name, workspaceName, marketplace } = body;
+    const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const workspaceName = typeof body.workspaceName === 'string' ? body.workspaceName : undefined;
 
     if (!email || !password || !name) {
       return NextResponse.json(
@@ -14,85 +18,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return NextResponse.json(
+        { error: { code: 'INVALID_INPUT', message: 'Enter a valid email address.' } },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 8 || password.length > 128) {
+      return NextResponse.json(
+        { error: { code: 'INVALID_INPUT', message: 'Password must be 8 to 128 characters.' } },
+        { status: 400 }
+      );
+    }
+
     const existingUser = await prisma.user.findUnique({
-      where: { email: email.toLowerCase().trim() },
+      where: { email },
     });
 
     if (existingUser) {
+      const message = existingUser.passwordHash
+        ? 'An account with this email already exists.'
+        : 'This email already uses Google sign-in. Continue with Google.';
       return NextResponse.json(
-        { error: { code: 'USER_EXISTS', message: 'An account with this email already exists.' } },
+        { error: { code: 'USER_EXISTS', message } },
         { status: 409 }
       );
     }
 
     const passwordHash = await hashPassword(password);
-    const orgName = workspaceName?.trim() || `${name}'s Brands`;
-    const slugBase = orgName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const slug = `${slugBase}-${Math.random().toString(36).substring(2, 7)}`;
-
-    // Create user and workspace in a transaction
-    const result = await prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          email: email.toLowerCase().trim(),
-          name: name.trim(),
-          passwordHash,
-          role: 'user',
-          emailVerifiedAt: new Date(),
-        },
-      });
-
-      const workspace = await tx.workspace.create({
-        data: {
-          name: orgName,
-          slug,
-          ownerUserId: user.id,
-          defaultCurrency: 'INR',
-          timezone: 'Asia/Kolkata',
-          members: {
-            create: {
-              userId: user.id,
-              role: 'owner',
-            },
-          },
-          wallet: {
-            create: {
-              availableCredits: 50, // 50 complimentary preview credits
-              reservedCredits: 0,
-            },
-          },
-          pincodes: {
-            create: {
-              pincode: '560001',
-              label: 'Bengaluru Central (Default)',
-              isDefault: true,
-            },
-          },
-        },
-        include: {
-          wallet: true,
-        },
-      });
-
-      // Promotional welcome grant
-      if (workspace.wallet) {
-        await tx.creditLedger.create({
-          data: {
-            workspaceId: workspace.id,
-            walletId: workspace.wallet.id,
-            entryType: 'promotional_grant',
-            amount: 50,
-            balanceAfter: 50,
-            referenceType: 'promotional_grant',
-            referenceId: 'welcome-grant',
-            idempotencyKey: `grant-welcome-${workspace.id}`,
-            description: 'Free trial welcome credits',
-            createdBy: 'system',
-          },
-        });
-      }
-
-      return { user, workspace };
+    const result = await createAccountWithWorkspace({
+      email,
+      name,
+      passwordHash,
+      workspaceName,
     });
 
     const token = await createSessionToken({

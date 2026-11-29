@@ -29,9 +29,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    if (!user) {
+    if (!user || !user.passwordHash) {
+      const message = user && !user.passwordHash
+        ? 'This email uses Google sign-in. Continue with Google.'
+        : 'Invalid email or password.';
       return NextResponse.json(
-        { error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' } },
+        { error: { code: user && !user.passwordHash ? 'USE_GOOGLE' : 'INVALID_CREDENTIALS', message } },
         { status: 401 }
       );
     }

@@ -1,16 +1,28 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, Lock, Mail, ArrowRight } from 'lucide-react';
+import { EmailDivider, GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { googleAuthErrorMessage } from '@/lib/google-auth-errors';
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F4F5F7]" />}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
+  const params = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const shownError = error || googleAuthErrorMessage(params.get('error'));
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,12 +73,15 @@ export default function LoginPage() {
 
       <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-xl sm:px-10 text-xs">
-          {error && (
-            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-center gap-2">
+          {shownError && (
+            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-center gap-2" role="alert">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <span>{shownError}</span>
             </div>
           )}
+
+          <GoogleSignInButton from="login" />
+          <EmailDivider />
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
@@ -76,6 +91,7 @@ export default function LoginPage() {
                 <input
                   type="email"
                   required
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
@@ -87,13 +103,16 @@ export default function LoginPage() {
             <div>
               <div className="flex justify-between items-center mb-1">
                 <label className="font-semibold text-slate-700">Password</label>
-                <span className="text-[11px] text-slate-400">Default: Password123!</span>
+                {process.env.NODE_ENV !== 'production' && (
+                  <span className="text-[11px] text-slate-400">Default: Password123!</span>
+                )}
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -112,16 +131,17 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Quick Demo Login Pill */}
-          <div className="mt-5 pt-4 border-t border-slate-100 text-center">
-            <button
-              type="button"
-              onClick={handlePrefillDemo}
-              className="px-3 py-1.5 bg-[#DEEBFF] text-[#0052CC] hover:bg-[#B3D4FF] rounded text-[11px] font-bold transition-colors inline-flex items-center gap-1"
-            >
-              <span>⚡ Click to Fill Demo Admin Credentials</span>
-            </button>
-          </div>
+          {process.env.NODE_ENV !== 'production' && (
+            <div className="mt-5 pt-4 border-t border-slate-100 text-center">
+              <button
+                type="button"
+                onClick={handlePrefillDemo}
+                className="px-3 py-1.5 bg-[#DEEBFF] text-[#0052CC] hover:bg-[#B3D4FF] rounded text-[11px] font-bold transition-colors inline-flex items-center gap-1"
+              >
+                <span>⚡ Click to Fill Demo Admin Credentials</span>
+              </button>
+            </div>
+          )}
 
           <div className="mt-4 text-center text-slate-500 text-[11px]">
             Don't have an account yet?{' '}

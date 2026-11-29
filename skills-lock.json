@@ -1,0 +1,637 @@
+{
+  "version": 2,
+  "skills": {
+    "gsd-add-tests": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-add-tests/SKILL.md",
+      "computedHash": "0afe718716862b0053225c569d038d61638528458913021020db716a28e295f5",
+      "installMode": "copy"
+    },
+    "gsd-ai-integration-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ai-integration-phase/SKILL.md",
+      "computedHash": "115c8d890160ad1508d7d0413ae1525ed421874bb001add8b1efa88c9a57b5d9",
+      "installMode": "copy"
+    },
+    "gsd-audit-fix": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-audit-fix/SKILL.md",
+      "computedHash": "f4e16a536a1daf76cefdac4b14583e2e56137a70b435bf0bfd06d1e883e0cd32",
+      "installMode": "copy"
+    },
+    "gsd-audit-milestone": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-audit-milestone/SKILL.md",
+      "computedHash": "6489506b1c2d13eb7178c1f644ddd12e227bb03d5c32ec0a24723a6641b2ed91",
+      "installMode": "copy"
+    },
+    "gsd-audit-uat": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-audit-uat/SKILL.md",
+      "computedHash": "6318bd881b1e313b06b492668e724cb582c8a8aa902c032a9cd766f3b3915ada",
+      "installMode": "copy"
+    },
+    "gsd-autonomous": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-autonomous/SKILL.md",
+      "computedHash": "1dbdf869bc3adecc262b5908cb49ceee1a6629e3594f84327f7bf2f116aa9bc2",
+      "installMode": "copy"
+    },
+    "gsd-capture": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-capture/SKILL.md",
+      "computedHash": "a73a9767e8967ba420480d144e6581f7a28f296e30270cdf9fcabc3579264699",
+      "installMode": "copy"
+    },
+    "gsd-cleanup": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-cleanup/SKILL.md",
+      "computedHash": "ba4f0fb3cff4c4894485e8e46772f3d2f67d13b1a84b906c3a5d84eba3127d6a",
+      "installMode": "copy"
+    },
+    "gsd-code-review": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-code-review/SKILL.md",
+      "computedHash": "952e2aee76310189d731544822560c0dcc8258d9e334d4bf8a3fdbd8bce92053",
+      "installMode": "copy"
+    },
+    "gsd-complete-milestone": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-complete-milestone/SKILL.md",
+      "computedHash": "0c50504be4214f5ef147a97ea22685b79060c543ab38388a7ce846158ca1be33",
+      "installMode": "copy"
+    },
+    "gsd-config": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-config/SKILL.md",
+      "computedHash": "de0d180bfea0065ec4f4dd075c0c12f8c272df90a44ac33de4c10d239465d518",
+      "installMode": "copy"
+    },
+    "gsd-debug": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-debug/SKILL.md",
+      "computedHash": "0107200bc328239b0a8320fb7c037719730aede0c9c5cbb698635c8d129d5338",
+      "installMode": "copy"
+    },
+    "gsd-discuss-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-discuss-phase/SKILL.md",
+      "computedHash": "a73d0f3da29a522635bfb1c475740275f789b2f992d4dd49816404fb7f7d2afd",
+      "installMode": "copy"
+    },
+    "gsd-docs-update": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-docs-update/SKILL.md",
+      "computedHash": "d41f05a35ab4fe0dcd85972fb4b362fce4bb9dafa704ffd7e83b6c5e75fdb474",
+      "installMode": "copy"
+    },
+    "gsd-eval-review": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-eval-review/SKILL.md",
+      "computedHash": "60bbf718d3b7353244c3a9e9ab4b4aae4dbbff8a1ed4b6d26f0a730ceb11ccb9",
+      "installMode": "copy"
+    },
+    "gsd-execute-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-execute-phase/SKILL.md",
+      "computedHash": "839bda047c10315d9e79ecedd40c75247d3d572c5c2748fb2577d038552a7b8c",
+      "installMode": "copy"
+    },
+    "gsd-explore": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-explore/SKILL.md",
+      "computedHash": "7df8fe07c1d0afc09a34ffef10ad4d769585a6bac9d1b245777300df69b713ba",
+      "installMode": "copy"
+    },
+    "gsd-extract-learnings": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-extract-learnings/SKILL.md",
+      "computedHash": "ba2dfdad93971454579b0e2fe99ce90026ef6af74b3a4edf6536d1b36f043a3a",
+      "installMode": "copy"
+    },
+    "gsd-fast": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-fast/SKILL.md",
+      "computedHash": "996f49d47d02c3916fe5f2dc0b4032d7f8ec6c1f2b5b49bc38d2b11d1af2575b",
+      "installMode": "copy"
+    },
+    "gsd-forensics": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-forensics/SKILL.md",
+      "computedHash": "d9a24ccf348e9cc9428d5308ae14898124f0311aab0de5629a0645f6c452f5de",
+      "installMode": "copy"
+    },
+    "gsd-graphify": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-graphify/SKILL.md",
+      "computedHash": "9176904250e59229f6c9db6958c40cd380410be1baa92d7eaa61001e39bf8d0c",
+      "installMode": "copy"
+    },
+    "gsd-health": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-health/SKILL.md",
+      "computedHash": "5092442ce9b925b39d0d8691174c3c6501d3125de3ea8f5c4b4d7172f076c027",
+      "installMode": "copy"
+    },
+    "gsd-help": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-help/SKILL.md",
+      "computedHash": "923dc909914c94185bc46dd479551199a9ea849785ed6280b9a0461efa450c2c",
+      "installMode": "copy"
+    },
+    "gsd-import": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-import/SKILL.md",
+      "computedHash": "a74ba460478e2b962b4a62632d1efc911733e2a765ac1c17757ad3e92b3d31da",
+      "installMode": "copy"
+    },
+    "gsd-inbox": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-inbox/SKILL.md",
+      "computedHash": "97e1e260d8301bb097afffe39b958dae1f64d193277d3e603f619ef59a61a4d5",
+      "installMode": "copy"
+    },
+    "gsd-ingest-docs": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ingest-docs/SKILL.md",
+      "computedHash": "f11f15b4cf9f11012560726c0f61c438f2529eefea82627f19b9637976d0ad56",
+      "installMode": "copy"
+    },
+    "gsd-manager": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-manager/SKILL.md",
+      "computedHash": "4f7de536ce46d9d9262d0cd895e60ba2b80eca025bf9f642f191c427d31066e9",
+      "installMode": "copy"
+    },
+    "gsd-map-codebase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-map-codebase/SKILL.md",
+      "computedHash": "58e30c041dc43f734919ada28283fd7218b96b881c7c60e851f95c2a1d504af8",
+      "installMode": "copy"
+    },
+    "gsd-mempalace-capture": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-mempalace-capture/SKILL.md",
+      "computedHash": "c562025a414d6a2ab356771c11d863324161ffddaf3dc3afdc2f26bb2f4ade7d",
+      "installMode": "copy"
+    },
+    "gsd-mempalace-recall": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-mempalace-recall/SKILL.md",
+      "computedHash": "ba2a289fa37d976b1083dbb00484d045e6748eece0a99060c8a43e12b99a5b20",
+      "installMode": "copy"
+    },
+    "gsd-milestone-summary": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-milestone-summary/SKILL.md",
+      "computedHash": "5b4e3bf4e016c82a212bfaef6d668d73bfec80c8072197ea165dccb00cd5948c",
+      "installMode": "copy"
+    },
+    "gsd-mvp-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-mvp-phase/SKILL.md",
+      "computedHash": "a56b9c86387446d6f7b7ab67e70f038866085e08dc6d8225a560942661fd4187",
+      "installMode": "copy"
+    },
+    "gsd-new-milestone": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-new-milestone/SKILL.md",
+      "computedHash": "6f67e6273d60dc6ad31a6503678b0ee81f6729fbcf657a7227446ef1981d555c",
+      "installMode": "copy"
+    },
+    "gsd-new-project": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-new-project/SKILL.md",
+      "computedHash": "acd587a228b0daf20f5d62c5aeba431064ac63d616e4f2d68ad590e904d1de6d",
+      "installMode": "copy"
+    },
+    "gsd-next": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-next/SKILL.md",
+      "computedHash": "c72d94523af9b98f2541575309e1ba02f9573df663ebb14fb1922a71db15af93",
+      "installMode": "copy"
+    },
+    "gsd-ns-context": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ns-context/SKILL.md",
+      "computedHash": "485b5863fadbc67b581f3fd86531d7c9d7daeb21c4b4799fc51fc549c53de66a",
+      "installMode": "copy"
+    },
+    "gsd-ns-ideate": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ns-ideate/SKILL.md",
+      "computedHash": "cd08a2cb3f37a46297c20f26391f5dfc702ca14647ad4949d329030bc926c638",
+      "installMode": "copy"
+    },
+    "gsd-ns-manage": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ns-manage/SKILL.md",
+      "computedHash": "68490ce0329de68a5e47eb7761fdab57d5e825ca2f4b9386cba246a02b33218f",
+      "installMode": "copy"
+    },
+    "gsd-ns-project": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ns-project/SKILL.md",
+      "computedHash": "4193516c6b087b21d30e75a22b16c4470b1863b74d1dd681706d4cacf5aa5a63",
+      "installMode": "copy"
+    },
+    "gsd-ns-review": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ns-review/SKILL.md",
+      "computedHash": "e73c905530a362030b943fde8d3c7478ee0145ddaf6e23f1432305d95b987bb6",
+      "installMode": "copy"
+    },
+    "gsd-ns-workflow": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ns-workflow/SKILL.md",
+      "computedHash": "5b9fa2452c1dabf805ab6ad7669e25dd106b71e4e524985e903c63a1d90867a3",
+      "installMode": "copy"
+    },
+    "gsd-onboard": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-onboard/SKILL.md",
+      "computedHash": "de529e571f6768a11ba1494b50ca6690cf99ce70c49ee574ef80578988d2929d",
+      "installMode": "copy"
+    },
+    "gsd-pause-work": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-pause-work/SKILL.md",
+      "computedHash": "e0d82255722d1812051d0ffb6c5ed5144e0989afaa863f914d0ce9b5ba3e1135",
+      "installMode": "copy"
+    },
+    "gsd-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-phase/SKILL.md",
+      "computedHash": "c4e1cf2e1d6809a8a20433794b0d418af7714623a6bbe0899b55a395eecd7b2b",
+      "installMode": "copy"
+    },
+    "gsd-plan-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-plan-phase/SKILL.md",
+      "computedHash": "7a23a4fb126322c8a58084a2ca6fb7d377700253cc887770d8917a067796086f",
+      "installMode": "copy"
+    },
+    "gsd-plan-review-convergence": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-plan-review-convergence/SKILL.md",
+      "computedHash": "448223c1e8ef9052f0bd6088dced6d7a4182aa90e7f82f6d75a387e66d19f6a4",
+      "installMode": "copy"
+    },
+    "gsd-pr-branch": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-pr-branch/SKILL.md",
+      "computedHash": "9475d8a40a77eaa3b447bbf9cccaee7da889378fb85b5cc9ca9cb9ead5b82448",
+      "installMode": "copy"
+    },
+    "gsd-profile-user": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-profile-user/SKILL.md",
+      "computedHash": "ad5290ddc039b1fe3a8023d9ca44c6a01c5c74741ad2608f98a5f37e58e64e92",
+      "installMode": "copy"
+    },
+    "gsd-progress": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-progress/SKILL.md",
+      "computedHash": "8fadafd2ec269e0ca33b8e92dd265d1991cba29e065b7a08294b4671951a35e8",
+      "installMode": "copy"
+    },
+    "gsd-quick": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-quick/SKILL.md",
+      "computedHash": "d3a3acf427295372d012711546dfd609d4903c7f62ac10d6c384eeadbb1a984c",
+      "installMode": "copy"
+    },
+    "gsd-quick-batch": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-quick-batch/SKILL.md",
+      "computedHash": "1c0d6a79552f330d049872780e744aedbf6c199d99e43d7e1dbc39898068b13a",
+      "installMode": "copy"
+    },
+    "gsd-resume-work": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-resume-work/SKILL.md",
+      "computedHash": "2b98ae5057d921599ad7a93ff35c8316572bf0d6d4fd4563cb3b704b3642d905",
+      "installMode": "copy"
+    },
+    "gsd-review": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-review/SKILL.md",
+      "computedHash": "7d27e1c3f27d09efa4704bca0fab15b694aba3dd566999c8ec038c0e99784b47",
+      "installMode": "copy"
+    },
+    "gsd-review-backlog": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-review-backlog/SKILL.md",
+      "computedHash": "d17f988cab70aa238876b293b14f52488e45799b4a3e91a30d920fc0f06a312a",
+      "installMode": "copy"
+    },
+    "gsd-secure-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-secure-phase/SKILL.md",
+      "computedHash": "eed0195dfcb9ee9314253ae19e23dd7a1bcc71afd2ce7a66a44d734f081374af",
+      "installMode": "copy"
+    },
+    "gsd-settings": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-settings/SKILL.md",
+      "computedHash": "a4e461b65f03b86b626fb2435292486bb2981a559b124a12d967a04a588dd304",
+      "installMode": "copy"
+    },
+    "gsd-ship": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ship/SKILL.md",
+      "computedHash": "dcf59d037b1a93e208517aad4e4b045d9af8193807e3606696a5f3e54ab780fd",
+      "installMode": "copy"
+    },
+    "gsd-sketch": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-sketch/SKILL.md",
+      "computedHash": "559c09b236a088012824c0e508d238f47b619b55521f3567e7c5116ca33b7052",
+      "installMode": "copy"
+    },
+    "gsd-spec-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-spec-phase/SKILL.md",
+      "computedHash": "ee1640886f100e0f62631afe43c1217574e6e8fefa71eb2f3922f479428a6e55",
+      "installMode": "copy"
+    },
+    "gsd-spike": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-spike/SKILL.md",
+      "computedHash": "1a7463cb55dc9b914760b2dc0ed3adf676730e9dbb60ed45e8e2cb5da81da5cf",
+      "installMode": "copy"
+    },
+    "gsd-stats": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-stats/SKILL.md",
+      "computedHash": "b3559398155a887a827465d289c8da44a7eea02d610cf1ade6f74401010e5a30",
+      "installMode": "copy"
+    },
+    "gsd-surface": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-surface/SKILL.md",
+      "computedHash": "0cf6d2561eeafac64f4aa09739bb7b5f79fc1393e4d9bc74c4196e2ca7af3dbf",
+      "installMode": "copy"
+    },
+    "gsd-thread": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-thread/SKILL.md",
+      "computedHash": "a9db953997fec2f69922756d24f68ffc9d7aff178067aeb86a93f8bd936b23a8",
+      "installMode": "copy"
+    },
+    "gsd-ui-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ui-phase/SKILL.md",
+      "computedHash": "c8a0121c1617493ebe193f2a0f4e011e1d96a8a32c83704de0305a0c70446b77",
+      "installMode": "copy"
+    },
+    "gsd-ui-review": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ui-review/SKILL.md",
+      "computedHash": "40e53d079d22273a01ec8013bca0210d946a37b450cb21485e5504575f743e96",
+      "installMode": "copy"
+    },
+    "gsd-ultraplan-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-ultraplan-phase/SKILL.md",
+      "computedHash": "0e34576e2764dfb2457a85055263ec16459ad36afcaf89b7b1e92f9e2e73dd83",
+      "installMode": "copy"
+    },
+    "gsd-undo": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-undo/SKILL.md",
+      "computedHash": "f7e761e86297729a987822285704d682369ef7a2fd11314f75c1b2dcab2a69b4",
+      "installMode": "copy"
+    },
+    "gsd-update": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-update/SKILL.md",
+      "computedHash": "3c7599d9014899c6746caf96da39af56f5da4a8632c057b27c8f25b0c525de81",
+      "installMode": "copy"
+    },
+    "gsd-validate-phase": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-validate-phase/SKILL.md",
+      "computedHash": "3837ce66ceaeaf63cb6b3b0331b5b88d305e548df79482a306dfec275057e4f0",
+      "installMode": "copy"
+    },
+    "gsd-verify-work": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-verify-work/SKILL.md",
+      "computedHash": "0c61bf1f2750c11a3b6a9f1ea5e41e5427daff8d12950b86660d5aa2552f80c2",
+      "installMode": "copy"
+    },
+    "gsd-workspace": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-workspace/SKILL.md",
+      "computedHash": "e136b6589447c50048ddd9ee61c6ed2a073c485d1b69b77a799cfd5e118bbe2c",
+      "installMode": "copy"
+    },
+    "gsd-workstreams": {
+      "source": "open-gsd/gsd-core",
+      "commit": "d945501a7f1930849d84a7a3315dcc32240a390f",
+      "sourceType": "github",
+      "skillPath": "skills/gsd-workstreams/SKILL.md",
+      "computedHash": "ca36a34121ea22afba4a2fbae6878b5bdd3eb0d405d8d62d75c9e249c232f487",
+      "installMode": "copy"
+    },
+    "karpathy-guidelines": {
+      "source": "multica-ai/andrej-karpathy-skills",
+      "commit": "2c606141936f1eeef17fa3043a72095b4765b9c2",
+      "sourceType": "github",
+      "skillPath": "skills/karpathy-guidelines/SKILL.md",
+      "computedHash": "e64131803b0a34b8c39afc11338a74f8305cf8f69f750620bdf6cb38f6865c52",
+      "installMode": "copy"
+    },
+    "ponytail": {
+      "source": "DietrichGebert/ponytail",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "sourceType": "github",
+      "skillPath": "skills/ponytail/SKILL.md",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
+      "installMode": "copy"
+    },
+    "ponytail-audit": {
+      "source": "DietrichGebert/ponytail",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "sourceType": "github",
+      "skillPath": "skills/ponytail-audit/SKILL.md",
+      "computedHash": "20dca08a5d047285c61702d496317eb84f501bbd573a45f3c8f93fdb3cecde4c",
+      "installMode": "copy"
+    },
+    "ponytail-debt": {
+      "source": "DietrichGebert/ponytail",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "sourceType": "github",
+      "skillPath": "skills/ponytail-debt/SKILL.md",
+      "computedHash": "6bcafbbd5d7ab3c09fbe1b040c2c8f3d0aae3c7e6e24339be253af354ab5cacd",
+      "installMode": "copy"
+    },
+    "ponytail-gain": {
+      "source": "DietrichGebert/ponytail",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "sourceType": "github",
+      "skillPath": "skills/ponytail-gain/SKILL.md",
+      "computedHash": "8dc7d5a5314e0720ff2e2b740486314b4607765181ede820f6b7e86a3d5fd814",
+      "installMode": "copy"
+    },
+    "ponytail-help": {
+      "source": "DietrichGebert/ponytail",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "sourceType": "github",
+      "skillPath": "skills/ponytail-help/SKILL.md",
+      "computedHash": "decfe28950443ddc04cf06badab1ebe325d149bc7dccdd3ce43ff8be27d92103",
+      "installMode": "copy"
+    },
+    "ponytail-review": {
+      "source": "DietrichGebert/ponytail",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "sourceType": "github",
+      "skillPath": "skills/ponytail-review/SKILL.md",
+      "computedHash": "fe7b781db99ce79d931cdc798b3fbccd84b82538de4a3fc5f6d9d466946d1458",
+      "installMode": "copy"
+    }
+  }
+}

@@ -46,7 +46,8 @@ model User {
   id              String            @id @default(uuid())
   email           String            @unique
   name            String
-  passwordHash    String
+  passwordHash    String?
+  googleSub       String?           @unique
   role            String            @default("user") // "platform_admin" or "user"
   emailVerifiedAt DateTime?
   status          String            @default("active")

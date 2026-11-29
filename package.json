@@ -2,6 +2,7 @@
   "name": "marketpulse-ai",
   "version": "2.0.0",
   "private": true,
+  "packageManager": "pnpm@10.26.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,7 +11,10 @@
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "prisma:seed": "node prisma/seed.js",
-    "test": "node --test"
+    "test": "node --import ./tests/resolve-ts-register.mjs --test",
+    "skills:install": "skills add https://github.com/DietrichGebert/ponytail.git --skill \"*\" --agent cursor -y --copy && skills add https://github.com/multica-ai/andrej-karpathy-skills.git --skill \"*\" --agent cursor -y --copy && skills add https://github.com/open-gsd/gsd-core.git --skill \"*\" --agent cursor -y --copy --full-depth && node -e \"const fs=require('fs');const{execSync}=require('child_process');if(fs.existsSync('.cursor/skills'))try{fs.rmSync('.cursor/skills',{recursive:true,force:true})}catch(e){};fs.mkdirSync('.cursor',{recursive:true});try{execSync('cmd /c mklink /J .cursor\\\\skills .agents\\\\skills',{stdio:'inherit'})}catch(e){fs.cpSync('.agents/skills','.cursor/skills',{recursive:true});console.log('copied skills to .cursor/skills')}\"",
+    "skills:list": "skills list",
+    "skills:link": "node -e \"const fs=require('fs');const{execSync}=require('child_process');if(fs.existsSync('.cursor/skills'))try{fs.rmSync('.cursor/skills',{recursive:true,force:true})}catch(e){};fs.mkdirSync('.cursor',{recursive:true});try{execSync('cmd /c mklink /J .cursor\\\\skills .agents\\\\skills',{stdio:'inherit'})}catch(e){fs.cpSync('.agents/skills','.cursor/skills',{recursive:true});console.log('copied skills to .cursor/skills')}\""
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
@@ -35,7 +39,15 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "prisma": "^5.22.0",
+    "skills": "^1.9.1",
     "tailwindcss": "^3.4.16",
     "typescript": "^5.7.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma"
+    ]
   }
 }
