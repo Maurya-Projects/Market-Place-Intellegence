@@ -2,35 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, createSessionToken, TOKEN_COOKIE_NAME } from '@/lib/auth';
 import { createAccountWithWorkspace } from '@/lib/accounts';
+import { parseJsonBody, ValidationError, validationErrorResponse, signupBodySchema } from '@/lib/validation';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : '';
-    const password = typeof body.password === 'string' ? body.password : '';
-    const name = typeof body.name === 'string' ? body.name.trim() : '';
-    const workspaceName = typeof body.workspaceName === 'string' ? body.workspaceName : undefined;
-
-    if (!email || !password || !name) {
-      return NextResponse.json(
-        { error: { code: 'INVALID_INPUT', message: 'Email, password, and name are required.' } },
-        { status: 400 }
-      );
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-      return NextResponse.json(
-        { error: { code: 'INVALID_INPUT', message: 'Enter a valid email address.' } },
-        { status: 400 }
-      );
-    }
-
-    if (password.length < 8 || password.length > 128) {
-      return NextResponse.json(
-        { error: { code: 'INVALID_INPUT', message: 'Password must be 8 to 128 characters.' } },
-        { status: 400 }
-      );
-    }
+    const { email, password, name, workspaceName } = await parseJsonBody(req, signupBodySchema);
 
     const existingUser = await prisma.user.findUnique({
       where: { email },
@@ -88,6 +64,7 @@ export async function POST(req: NextRequest) {
 
     return res;
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     console.error('Signup error:', error);
     return NextResponse.json(
       { error: { code: 'SERVER_ERROR', message: error.message || 'Signup failed' } },
@@ -95,4 +72,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

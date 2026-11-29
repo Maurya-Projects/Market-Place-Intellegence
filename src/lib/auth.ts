@@ -4,9 +4,17 @@ import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 import { prisma } from './prisma';
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'marketpulse-secret-key-super-secure-production-ready'
-);
+function resolveJwtSecret(): Uint8Array {
+  const fromEnv = process.env.JWT_SECRET?.trim();
+  if (fromEnv) return new TextEncoder().encode(fromEnv);
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set in production');
+  }
+  // Local-only fallback so `next dev` works before .env is filled in.
+  return new TextEncoder().encode('marketpulse-dev-only-jwt-secret');
+}
+
+const JWT_SECRET = resolveJwtSecret();
 
 const TOKEN_COOKIE_NAME = 'marketpulse_session';
 

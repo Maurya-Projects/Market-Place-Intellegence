@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { hasPermission } from '@/lib/permissions';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  workspacePatchBodySchema,
+} from '@/lib/validation';
 
 export async function GET(
   req: NextRequest,
@@ -94,14 +100,8 @@ export async function PATCH(
       );
     }
 
-    const body = await req.json();
-    const { name } = body;
-
-    if (!name || typeof name !== 'string' || name.trim().length === 0) {
-      return NextResponse.json({ error: { message: 'A valid workspace name is required.' } }, { status: 400 });
-    }
-
-    const trimmedName = name.trim().slice(0, 255);
+    const { name } = await parseJsonBody(req, workspacePatchBodySchema);
+    const trimmedName = name.slice(0, 255);
 
     const updated = await prisma.workspace.update({
       where: { id: workspaceId },
@@ -119,6 +119,7 @@ export async function PATCH(
       meta: { requestId: crypto.randomUUID() },
     });
   } catch (err: any) {
+    if (err instanceof ValidationError) return validationErrorResponse(err);
     console.error('PATCH /api/v1/workspaces/[id] error:', err);
     return NextResponse.json({ error: { message: err.message } }, { status: 500 });
   }

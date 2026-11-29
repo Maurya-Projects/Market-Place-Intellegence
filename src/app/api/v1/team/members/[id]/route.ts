@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { hasPermission, normalizeRole } from '@/lib/permissions';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  teamMemberPatchBodySchema,
+} from '@/lib/validation';
 
 export async function PATCH(
   req: NextRequest,
@@ -21,8 +27,7 @@ export async function PATCH(
     }
 
     const { id: memberId } = await params;
-    const body = await req.json();
-    const { role } = body;
+    const { role } = await parseJsonBody(req, teamMemberPatchBodySchema);
 
     const targetRole = normalizeRole(role);
     if (targetRole === 'owner') {
@@ -66,6 +71,7 @@ export async function PATCH(
       meta: { requestId: crypto.randomUUID() },
     });
   } catch (err: any) {
+    if (err instanceof ValidationError) return validationErrorResponse(err);
     console.error('PATCH /api/v1/team/members/[id] error:', err);
     return NextResponse.json({ error: { message: err.message } }, { status: 500 });
   }

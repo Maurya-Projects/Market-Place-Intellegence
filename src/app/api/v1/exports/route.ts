@@ -2,14 +2,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { generateCsvString, formatPriceMatrixForExport, formatLedgerForExport } from '@/lib/exports/csv';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  exportBodySchema,
+} from '@/lib/validation';
 
 export async function POST(req: NextRequest) {
   try {
     const auth = await getAuthContext(req);
     if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
 
-    const body = await req.json();
-    const { type = 'pricing_matrix' } = body;
+    const { type } = await parseJsonBody(req, exportBodySchema);
 
     let csvContent = '';
     let filename = `marketpulse-${type}-${new Date().toISOString().split('T')[0]}.csv`;
@@ -82,6 +87,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });
   }
 }

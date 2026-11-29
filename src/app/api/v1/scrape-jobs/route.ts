@@ -3,6 +3,12 @@ import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { createAndQueueScrapeJob } from '@/lib/scraper/job-runner';
 import { hasPermission } from '@/lib/permissions';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  scrapeJobCreateBodySchema,
+} from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
   try {
@@ -73,12 +79,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    const { quoteId } = body;
-
-    if (!quoteId) {
-      return NextResponse.json({ error: { message: 'quoteId is required' } }, { status: 400 });
-    }
+    const { quoteId } = await parseJsonBody(req, scrapeJobCreateBodySchema);
 
     const job = await createAndQueueScrapeJob({
       workspaceId: auth.workspace.id,
@@ -96,6 +97,7 @@ export async function POST(req: NextRequest) {
       meta: { requestId: crypto.randomUUID() },
     });
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });
   }
 }

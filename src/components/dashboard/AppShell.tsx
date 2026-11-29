@@ -417,11 +417,6 @@ export function AppShell({ children }: AppShellProps) {
                         <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0052CC]' : 'text-slate-400'}`} />
                         <span className="truncate">{item.label}</span>
                       </div>
-                      {item.badge && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0">
-                          {item.badge}
-                        </span>
-                      )}
                     </Link>
                   );
                 })}

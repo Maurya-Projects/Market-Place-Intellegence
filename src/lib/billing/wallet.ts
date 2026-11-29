@@ -235,21 +235,26 @@ export async function atomicReserveCredits(params: {
       where: { workspaceId },
     });
 
-    if (!wallet || wallet.availableCredits < creditsRequired) {
-      throw new InsufficientCreditsError(creditsRequired, wallet?.availableCredits ?? 0);
+    if (!wallet) {
+      throw new InsufficientCreditsError(creditsRequired, 0);
     }
 
-    const newAvailable = wallet.availableCredits - creditsRequired;
-    const newReserved = wallet.reservedCredits + creditsRequired;
-
-    // Update wallet
-    await tx.wallet.update({
-      where: { workspaceId },
+    // Conditional update: check + debit in one statement so concurrent reserves cannot overspend.
+    const reserved = await tx.wallet.updateMany({
+      where: { workspaceId, availableCredits: { gte: creditsRequired } },
       data: {
-        availableCredits: newAvailable,
-        reservedCredits: newReserved,
+        availableCredits: { decrement: creditsRequired },
+        reservedCredits: { increment: creditsRequired },
       },
     });
+    if (reserved.count === 0) {
+      throw new InsufficientCreditsError(creditsRequired, wallet.availableCredits);
+    }
+
+    const fresh = await tx.wallet.findUnique({ where: { workspaceId } });
+    if (!fresh) throw new InsufficientCreditsError(creditsRequired, 0);
+    const newAvailable = fresh.availableCredits;
+    const newReserved = fresh.reservedCredits;
 
     // Record immutable ledger entry (amount is negative for reservation debit from available)
     const ledger = await tx.creditLedger.create({
@@ -585,16 +590,21 @@ export async function atomicDebitCredits(params: {
       where: { workspaceId },
     });
 
-    if (!wallet || wallet.availableCredits < credits) {
-      throw new InsufficientCreditsError(credits, wallet?.availableCredits ?? 0);
+    if (!wallet) {
+      throw new InsufficientCreditsError(credits, 0);
     }
 
-    const newAvailable = wallet.availableCredits - credits;
-
-    await tx.wallet.update({
-      where: { workspaceId },
-      data: { availableCredits: newAvailable },
+    const debited = await tx.wallet.updateMany({
+      where: { workspaceId, availableCredits: { gte: credits } },
+      data: { availableCredits: { decrement: credits } },
     });
+    if (debited.count === 0) {
+      throw new InsufficientCreditsError(credits, wallet.availableCredits);
+    }
+
+    const fresh = await tx.wallet.findUnique({ where: { workspaceId } });
+    if (!fresh) throw new InsufficientCreditsError(credits, 0);
+    const newAvailable = fresh.availableCredits;
 
     const ledger = await tx.creditLedger.create({
       data: {

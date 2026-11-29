@@ -1,21 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyPassword, createSessionToken, TOKEN_COOKIE_NAME } from '@/lib/auth';
+import { parseJsonBody, ValidationError, validationErrorResponse, loginBodySchema } from '@/lib/validation';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { email, password } = body;
-
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: { code: 'INVALID_INPUT', message: 'Email and password are required.' } },
-        { status: 400 }
-      );
-    }
+    const { email, password } = await parseJsonBody(req, loginBodySchema);
 
     const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase().trim() },
+      where: { email },
       include: {
         memberships: {
           include: {
@@ -91,6 +84,7 @@ export async function POST(req: NextRequest) {
 
     return res;
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     console.error('Login error:', error);
     return NextResponse.json(
       { error: { code: 'SERVER_ERROR', message: error.message || 'Login failed' } },

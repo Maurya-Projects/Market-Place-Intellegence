@@ -1,8 +1,9 @@
 import { prisma } from '../prisma';
-import { atomicReserveCredits, atomicSettleAndRelease } from '../billing/wallet';
+import { atomicSettleAndRelease } from '../billing/wallet';
 import { defaultScraperProvider, ScraperTarget } from './adapter';
 import { runConcurrentBatch } from './scrapingbee-adapter';
 import { evaluateRulesForWorkspace } from '../actions/rules-engine';
+import { CreateScrapeJobSaga } from '../saga/create-scrape-job-saga';
 
 export interface CreateJobInput {
   workspaceId: string;
@@ -12,87 +13,11 @@ export interface CreateJobInput {
 
 /**
  * Creates and queues a new scrape job from an approved quote.
- * Enforces atomic credit reservation before queueing.
+ * Uses a saga: reserve credits → persist job/quote → compensate on failure.
  */
 export async function createAndQueueScrapeJob(input: CreateJobInput) {
-  const { workspaceId, userId, quoteId } = input;
+  const job = await new CreateScrapeJobSaga(input).execute();
 
-  const quote = await prisma.quote.findUnique({
-    where: { id: quoteId },
-  });
-
-  if (!quote || quote.workspaceId !== workspaceId) {
-    throw new Error('Quote not found or does not belong to this workspace');
-  }
-
-  if (quote.status === 'executed') {
-    throw new Error('Quote has already been executed');
-  }
-
-  if (new Date() > quote.expiresAt) {
-    throw new Error('Quote has expired. Please generate a fresh quote.');
-  }
-
-  const lineItems = JSON.parse(quote.lineItemsJson) as Array<{
-    productId: string;
-    marketplace: string;
-    identifier: string;
-    pincode: string;
-    creditsPerTarget: number;
-  }>;
-
-  const totalCredits = quote.creditsRequired;
-  const jobId = `job_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-  const idempotencyKey = `reserve-job-${jobId}`;
-
-  // 1. Atomically reserve credits
-  await atomicReserveCredits({
-    workspaceId,
-    jobId,
-    creditsRequired: totalCredits,
-    idempotencyKey,
-    createdBy: `user:${userId}`,
-    description: `Reserved ${totalCredits} credits for scrape job ${jobId}`,
-  });
-
-  // 2. Create ScrapeJob record
-  const job = await prisma.scrapeJob.create({
-    data: {
-      id: jobId,
-      workspaceId,
-      createdBy: userId,
-      status: 'queued',
-      quoteId,
-      reservationId: jobId,
-      requestedTargetCount: lineItems.length,
-      uniqueTargetCount: lineItems.length,
-      creditsEstimated: totalCredits,
-      creditsSettled: 0,
-      creditsReleased: 0,
-      items: {
-        create: lineItems.map((item) => ({
-          workspaceId,
-          productId: item.productId,
-          marketplace: item.marketplace,
-          identifier: item.identifier,
-          pincode: item.pincode,
-          creditsEstimated: item.creditsPerTarget,
-          status: 'queued',
-        })),
-      },
-    },
-    include: {
-      items: true,
-    },
-  });
-
-  // Mark quote as executed
-  await prisma.quote.update({
-    where: { id: quoteId },
-    data: { status: 'executed' },
-  });
-
-  // Trigger asynchronous execution in background
   executeScrapeJobAsync(job.id).catch((err) => {
     console.error(`Background job ${job.id} execution error:`, err);
   });

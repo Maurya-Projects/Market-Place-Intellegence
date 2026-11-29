@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { hasPermission, getWorkspacePlanInfo, normalizeRole } from '@/lib/permissions';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  teamInviteBodySchema,
+} from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
   try {
@@ -76,17 +82,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    const { email, role = 'editor' } = body;
-
-    if (!email || typeof email !== 'string' || !email.includes('@')) {
-      return NextResponse.json(
-        { error: { message: 'A valid email address is required to invite a member.' } },
-        { status: 400 }
-      );
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
+    const { email, role } = await parseJsonBody(req, teamInviteBodySchema);
+    const normalizedEmail = email;
     const targetRole = normalizeRole(role);
     if (targetRole === 'owner') {
       return NextResponse.json(
@@ -182,6 +179,7 @@ export async function POST(req: NextRequest) {
       meta: { requestId: crypto.randomUUID() },
     });
   } catch (err: any) {
+    if (err instanceof ValidationError) return validationErrorResponse(err);
     console.error('POST /api/v1/team error:', err);
     return NextResponse.json({ error: { message: err.message } }, { status: 500 });
   }

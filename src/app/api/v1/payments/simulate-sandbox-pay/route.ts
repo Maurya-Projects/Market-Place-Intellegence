@@ -1,17 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { generateSandboxWebhookPayload, processVerifiedPaymentWebhook } from '@/lib/payments/razorpay';
+import {
+  generateSandboxWebhookPayload,
+  isSandboxPaymentSimulationAllowed,
+  processVerifiedPaymentWebhook,
+} from '@/lib/payments/razorpay';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  simulateSandboxPayBodySchema,
+} from '@/lib/validation';
 
 export async function POST(req: NextRequest) {
   try {
     const auth = await getAuthContext(req);
     if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
 
-    const { orderId } = await req.json();
-    if (!orderId) {
-      return NextResponse.json({ error: { message: 'orderId is required' } }, { status: 400 });
+    if (!isSandboxPaymentSimulationAllowed()) {
+      return NextResponse.json(
+        { error: { code: 'FORBIDDEN', message: 'Sandbox payment simulation is not available in production.' } },
+        { status: 403 }
+      );
     }
+
+    const { orderId } = await parseJsonBody(req, simulateSandboxPayBodySchema);
 
     const order = await prisma.order.findUnique({
       where: { id: orderId },
@@ -25,16 +39,9 @@ export async function POST(req: NextRequest) {
     const payment = order.payments[0];
     const providerOrderId = payment?.providerOrderId || `order_${Date.now()}`;
 
-    // Generate genuine HMAC signature and payload
-    const { payload, eventId } = generateSandboxWebhookPayload(
-      providerOrderId,
-      order.totalMinor
-    );
-
-    // Process through the authoritative verified webhook engine
+    const { payload, eventId } = generateSandboxWebhookPayload(providerOrderId, order.totalMinor);
     const result = await processVerifiedPaymentWebhook(payload, eventId);
 
-    // Record verified webhook event
     await prisma.paymentWebhookEvent.create({
       data: {
         provider: 'razorpay',
@@ -58,7 +65,7 @@ export async function POST(req: NextRequest) {
       meta: { eventId },
     });
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });
   }
 }
-

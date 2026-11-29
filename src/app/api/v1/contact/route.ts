@@ -1,42 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendContactNotificationEmail } from '@/lib/mailer';
+import { parseJsonBody, ValidationError, validationErrorResponse, contactBodySchema } from '@/lib/validation';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { name, email, phone, subject, message } = body;
-
-    // Validation
-    if (!name || typeof name !== 'string' || !name.trim()) {
-      return NextResponse.json(
-        { error: { message: 'Name is required' } },
-        { status: 400 }
-      );
-    }
-
-    if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      return NextResponse.json(
-        { error: { message: 'A valid email address is required' } },
-        { status: 400 }
-      );
-    }
-
-    if (!message || typeof message !== 'string' || !message.trim()) {
-      return NextResponse.json(
-        { error: { message: 'Message content is required' } },
-        { status: 400 }
-      );
-    }
+    const { name, email, phone, subject, message } = await parseJsonBody(req, contactBodySchema);
 
     const ip = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || undefined;
     const userAgent = req.headers.get('user-agent') || undefined;
 
     const result = await sendContactNotificationEmail({
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone ? String(phone).trim() : undefined,
-      subject: subject ? String(subject).trim() : 'General Inquiry',
-      message: message.trim(),
+      name,
+      email,
+      phone,
+      subject: subject || 'General Inquiry',
+      message,
       ip: ip ? ip.split(',')[0].trim() : undefined,
       userAgent,
     });
@@ -51,6 +29,7 @@ export async function POST(req: NextRequest) {
       meta: { requestId: crypto.randomUUID() },
     });
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     console.error('Contact form submission error:', error);
     return NextResponse.json(
       { error: { message: error.message || 'Failed to submit contact message' } },

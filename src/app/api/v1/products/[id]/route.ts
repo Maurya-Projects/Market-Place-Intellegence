@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { hasPermission } from '@/lib/permissions';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  productPatchBodySchema,
+} from '@/lib/validation';
 
 export async function GET(
   req: NextRequest,
@@ -57,9 +64,15 @@ export async function PATCH(
   try {
     const auth = await getAuthContext(req);
     if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
+    if (!hasPermission(auth.membership.role, 'edit_catalog')) {
+      return NextResponse.json(
+        { error: { code: 'FORBIDDEN', message: 'Editors or higher can edit catalog products.' } },
+        { status: 403 }
+      );
+    }
 
     const { id } = await params;
-    const body = await req.json();
+    const body = await parseJsonBody(req, productPatchBodySchema);
 
     const existing = await prisma.product.findUnique({ where: { id } });
     if (!existing || existing.workspaceId !== auth.workspace.id) {
@@ -80,6 +93,7 @@ export async function PATCH(
 
     return NextResponse.json({ data: updated, meta: { requestId: crypto.randomUUID() } });
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });
   }
 }
@@ -91,6 +105,12 @@ export async function DELETE(
   try {
     const auth = await getAuthContext(req);
     if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
+    if (!hasPermission(auth.membership.role, 'edit_catalog')) {
+      return NextResponse.json(
+        { error: { code: 'FORBIDDEN', message: 'Editors or higher can archive catalog products.' } },
+        { status: 403 }
+      );
+    }
 
     const { id } = await params;
     // Workspace tenant isolation — verify ownership before mutating

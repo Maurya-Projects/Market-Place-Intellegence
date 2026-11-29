@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext, roleAllows } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  adminRatePatchBodySchema,
+} from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
   try {
@@ -31,14 +37,11 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: { code: 'FORBIDDEN' } }, { status: 403 });
     }
 
-    const { rateId, creditsPerTarget } = await req.json();
-    if (!rateId || creditsPerTarget === undefined) {
-      return NextResponse.json({ error: { message: 'rateId and creditsPerTarget are required' } }, { status: 400 });
-    }
+    const { rateId, creditsPerTarget } = await parseJsonBody(req, adminRatePatchBodySchema);
 
     const updated = await prisma.creditRate.update({
       where: { id: rateId },
-      data: { creditsPerTarget: parseInt(creditsPerTarget) },
+      data: { creditsPerTarget },
     });
 
     return NextResponse.json({
@@ -46,6 +49,7 @@ export async function PATCH(req: NextRequest) {
       meta: { requestId: crypto.randomUUID() },
     });
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });
   }
 }

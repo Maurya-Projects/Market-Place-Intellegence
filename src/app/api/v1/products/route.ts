@@ -4,6 +4,12 @@ import { prisma } from '@/lib/prisma';
 import { defaultScraperProvider } from '@/lib/scraper/adapter';
 import { atomicDebitCredits, atomicRefundCredits, InsufficientCreditsError } from '@/lib/billing/wallet';
 import { hasPermission } from '@/lib/permissions';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  productCreateBodySchema,
+} from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
   try {
@@ -123,31 +129,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    let {
-      marketplace,
-      identifier,
+    const body = await parseJsonBody(req, productCreateBodySchema);
+    let marketplace = body.marketplace.toUpperCase();
+    let identifier = body.identifier.trim().toUpperCase();
+    let title = body.title;
+    let brand = body.brand;
+    const {
       productUrl,
-      title,
-      brand,
       sku,
-      productType = 'own',
+      productType,
       targetPriceFloor,
       targetPriceCeil,
-      autoFetch = true,
-      includeReviews = false,
+      autoFetch,
+      includeReviews,
       selectedAttributes,
     } = body;
-
-    if (!marketplace || !identifier) {
-      return NextResponse.json(
-        { error: { message: 'Marketplace and identifier (ASIN or FSN) are required' } },
-        { status: 400 }
-      );
-    }
-
-    marketplace = marketplace.toUpperCase();
-    identifier = identifier.trim().toUpperCase();
 
     // Validate identifier format
     const validation = defaultScraperProvider.validateTarget({
@@ -345,6 +341,7 @@ export async function POST(req: NextRequest) {
       meta: { requestId: crypto.randomUUID() },
     });
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });
   }
 }

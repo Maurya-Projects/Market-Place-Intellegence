@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { createRequire } from 'module';
 import { prisma } from '../prisma';
 import { grantCreditsFromPayment } from '../billing/wallet';
 
@@ -8,7 +9,9 @@ const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || 'webhook_
 
 let razorpayClient: any = null;
 try {
-  const Razorpay = require('razorpay');
+  // ESM-safe load of the CJS razorpay SDK (node --test / Next both work)
+  const cjsRequire = createRequire(import.meta.url);
+  const Razorpay = cjsRequire('razorpay');
   if (RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET && !RAZORPAY_KEY_ID.includes('demo')) {
     razorpayClient = new Razorpay({
       key_id: RAZORPAY_KEY_ID,
@@ -17,6 +20,12 @@ try {
   }
 } catch (e) {
   console.warn('Razorpay client init:', e);
+}
+
+/** Sandbox "fake pay" is only for local/demo — never free credits in production. */
+export function isSandboxPaymentSimulationAllowed(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
+  return RAZORPAY_KEY_ID.includes('demo') || !process.env.RAZORPAY_KEY_ID;
 }
 
 export interface CreateOrderParams {

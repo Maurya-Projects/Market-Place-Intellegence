@@ -3,6 +3,12 @@ import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { defaultScraperProvider } from '@/lib/scraper/adapter';
 import { hasPermission } from '@/lib/permissions';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  bulkImportBodySchema,
+} from '@/lib/validation';
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,14 +24,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { rows } = await req.json();
-
-    if (!Array.isArray(rows) || rows.length === 0) {
-      return NextResponse.json(
-        { error: { message: 'Input must be an array of product rows' } },
-        { status: 400 }
-      );
-    }
+    const { rows } = await parseJsonBody(req, bulkImportBodySchema);
 
     const validRows: any[] = [];
     const invalidRows: any[] = [];
@@ -45,7 +44,7 @@ export async function POST(req: NextRequest) {
     let mappingsCreated = 0;
 
     for (let index = 0; index < rows.length; index++) {
-      const row = rows[index];
+      const row = rows[index] as Record<string, any>;
       
       // Check if row is a competitor mapping row
       const isMappingRow = Boolean(
@@ -54,11 +53,11 @@ export async function POST(req: NextRequest) {
       );
 
       if (isMappingRow) {
-        const ourMarketplace = (row.our_marketplace || row.marketplace || 'AMAZON_IN').toUpperCase().trim();
-        const ourId = (row.our_identifier || row.our_asin || row.our_fsn || row.our_sku || '').toUpperCase().trim();
-        const compMarketplace = (row.competitor_marketplace || row.marketplace || 'AMAZON_IN').toUpperCase().trim();
-        const compId = (row.competitor_identifier || row.competitor_asin || row.competitor_fsn || '').toUpperCase().trim();
-        const compBrand = (row.competitor_brand || 'Competitor').trim();
+        const ourMarketplace = String(row.our_marketplace || row.marketplace || 'AMAZON_IN').toUpperCase().trim();
+        const ourId = String(row.our_identifier || row.our_asin || row.our_fsn || row.our_sku || '').toUpperCase().trim();
+        const compMarketplace = String(row.competitor_marketplace || row.marketplace || 'AMAZON_IN').toUpperCase().trim();
+        const compId = String(row.competitor_identifier || row.competitor_asin || row.competitor_fsn || '').toUpperCase().trim();
+        const compBrand = String(row.competitor_brand || 'Competitor').trim();
 
         if (!ourId || !compId) {
           invalidRows.push({ row: index + 1, error: 'Both our_identifier and competitor_identifier are required for mapping', data: row });
@@ -211,6 +210,7 @@ export async function POST(req: NextRequest) {
       meta: { requestId: crypto.randomUUID() },
     });
   } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });
   }
 }

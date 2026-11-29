@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { hasPermission } from '@/lib/permissions';
+import {
+  parseJsonBody,
+  ValidationError,
+  validationErrorResponse,
+  competitorMappingBodySchema,
+} from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
   const auth = await getAuthContext(req);
@@ -19,38 +26,44 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await getAuthContext(req);
-  if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
+  try {
+    const auth = await getAuthContext(req);
+    if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
+    if (!hasPermission(auth.membership.role, 'edit_catalog')) {
+      return NextResponse.json(
+        { error: { code: 'FORBIDDEN', message: 'Editors or higher can map competitors.' } },
+        { status: 403 }
+      );
+    }
 
-  const { ourProductId, competitorProductId, competitorBrand } = await req.json();
-
-  if (!ourProductId || !competitorProductId) {
-    return NextResponse.json(
-      { error: { message: 'ourProductId and competitorProductId are required' } },
-      { status: 400 }
+    const { ourProductId, competitorProductId, competitorBrand } = await parseJsonBody(
+      req,
+      competitorMappingBodySchema
     );
-  }
 
-  const mapping = await prisma.competitorMapping.upsert({
-    where: {
-      workspaceId_ourProductId_competitorProductId: {
+    const mapping = await prisma.competitorMapping.upsert({
+      where: {
+        workspaceId_ourProductId_competitorProductId: {
+          workspaceId: auth.workspace.id,
+          ourProductId,
+          competitorProductId,
+        },
+      },
+      update: {
+        competitorBrand,
+        status: 'active',
+      },
+      create: {
         workspaceId: auth.workspace.id,
         ourProductId,
         competitorProductId,
+        competitorBrand,
       },
-    },
-    update: {
-      competitorBrand,
-      status: 'active',
-    },
-    create: {
-      workspaceId: auth.workspace.id,
-      ourProductId,
-      competitorProductId,
-      competitorBrand,
-    },
-  });
+    });
 
-  return NextResponse.json({ data: mapping, meta: { requestId: crypto.randomUUID() } });
+    return NextResponse.json({ data: mapping, meta: { requestId: crypto.randomUUID() } });
+  } catch (error: any) {
+    if (error instanceof ValidationError) return validationErrorResponse(error);
+    return NextResponse.json({ error: { message: error.message } }, { status: 500 });
+  }
 }
-
