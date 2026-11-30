@@ -126,7 +126,7 @@ export default function ContactPage() {
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <div className="font-bold text-sm">Message Sent Successfully!</div>
-                  <div>Thank you for reaching out. Your inquiry has been forwarded directly to our team at <strong>abhishekmauryareck@gmail.com</strong>. We will get back to you within 24 hours.</div>
+                  <div>Thank you for reaching out. We will get back to you within 24 hours.</div>
                 </div>
               </div>
             )}
@@ -144,7 +144,7 @@ export default function ContactPage() {
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700">
                     Your Full Name <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -158,7 +158,7 @@ export default function ContactPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700">
                     Work Email <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -174,7 +174,7 @@ export default function ContactPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700">
                     Phone / WhatsApp <span className="text-slate-400 font-normal">(Optional)</span>
                   </label>
                   <input
@@ -187,11 +187,12 @@ export default function ContactPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700">
+                  <label className="block font-semibold text-slate-700">
                     Inquiry Topic
                   </label>
                   <Select
                     inputId="contact-subject"
+                    className="w-full"
                     value={formData.subject}
                     onChange={(subject) => setFormData({ ...formData, subject })}
                     spacing="default"
@@ -207,7 +208,7 @@ export default function ContactPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700">
+                <label className="block font-semibold text-slate-700">
                   Your Message <span className="text-rose-500">*</span>
                 </label>
                 <textarea
@@ -251,12 +252,7 @@ export default function ContactPage() {
                   <Mail className="w-4 h-4 text-[#0052CC] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-bold text-slate-900">Email Support</div>
-                    <a
-                      href="mailto:abhishekmauryareck@gmail.com"
-                      className="text-[#0052CC] hover:underline font-medium break-all"
-                    >
-                      abhishekmauryareck@gmail.com
-                    </a>
+                    <div className="text-slate-700">Send a message with the form</div>
                     <div className="text-[11px] text-slate-500 mt-0.5">Response within 24 hours</div>
                   </div>
                 </div>

@@ -138,7 +138,7 @@ export default function LandingPage() {
         </div>
 
         {/* Dynamic Animated Auto-Advancing Feature Cards */}
-        <DynamicFeatureShowcase theme="light" />
+        <DynamicFeatureShowcase theme="light" centerTabs />
       </section>
 
 

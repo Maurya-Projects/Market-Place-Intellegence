@@ -1,5 +1,5 @@
 ---
-description: Always follow WORKFLOW.md + instruction.md + execution.md and route Ponytail, Karpathy, and GSD skills on every command
+description: Always follow WORKFLOW.md + instruction.md + execution.md and route Ponytail, Karpathy, Superpowers, and GSD skills on every command
 alwaysApply: true
 ---
 
@@ -13,6 +13,7 @@ On **every** user message in this repo:
 4. Default stack for coding work:
    - **Karpathy** (`karpathy-guidelines`) — think, simplify, surgical, verify
    - **Ponytail** (`ponytail`, level `full`) — smallest complete change; end with skips + risks
+   - **Superpowers** (`using-superpowers` first, then `brainstorming` / `systematic-debugging` / `writing-plans` / `test-driven-development` / `verification-before-completion` / review skills) — process before action; Ponytail/Karpathy cap the size of the change
    - **GSD** (`gsd-*`) — when the user wants phases, milestones, onboard, ship, or names `/gsd-*`
 5. Do not invent workflows that contradict a loaded skill’s `SKILL.md` or `WORKFLOW.md`.
 6. If a needed skill folder is missing, tell the user to run `pnpm skills:install` and stop guessing.

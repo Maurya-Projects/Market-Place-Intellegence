@@ -23,7 +23,6 @@ export async function POST(req: NextRequest) {
       data: {
         success: true,
         message: 'Thank you for contacting MarketPulse AI. Your message has been routed to our team and we will respond within 24 hours.',
-        recipient: result.recipient,
         emailSent: result.emailSent,
       },
       meta: { requestId: crypto.randomUUID() },

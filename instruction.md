@@ -22,7 +22,7 @@ It contains the full boot checklist, task workflows, and copy-paste prompts. Thi
 
 ## Installed skill sources (required)
 
-These three packages are installed into this project. **Use them. Do not ignore them.**
+These four packages are installed into this project. **Use them. Do not ignore them.**
 
 1. **Ponytail** — https://github.com/DietrichGebert/ponytail.git  
    Skills: `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`
@@ -30,7 +30,10 @@ These three packages are installed into this project. **Use them. Do not ignore 
 2. **Andrej Karpathy Skills** — https://github.com/multica-ai/andrej-karpathy-skills.git  
    Skills / rules: `karpathy-guidelines`
 
-3. **GSD Core** — https://github.com/open-gsd/gsd-core.git  
+3. **Superpowers** — https://github.com/obra/superpowers.git  
+   Skills: `using-superpowers`, `brainstorming`, `systematic-debugging`, `test-driven-development`, `writing-plans`, `executing-plans`, `subagent-driven-development`, `dispatching-parallel-agents`, `using-git-worktrees`, `requesting-code-review`, `receiving-code-review`, `verification-before-completion`, `finishing-a-development-branch`, `writing-skills`, `diagnosing-superpowers`
+
+4. **GSD Core** — https://github.com/open-gsd/gsd-core.git  
    Skills: all `gsd-*` skills under `.cursor/skills/` / `.agents/skills/`
 
 ## What to do on every user command
@@ -39,9 +42,10 @@ These three packages are installed into this project. **Use them. Do not ignore 
 2. **Read** `execution.md` and apply the routing table for the user’s intent.
 3. **Load** the matching skill’s `SKILL.md` from `.cursor/skills/<name>/SKILL.md` and follow it exactly.
 4. **Always** apply Karpathy guidelines and Ponytail default mode (`full`) unless the user says otherwise.
-5. For multi-step product work, use the **GSD phase loop** via matching `gsd-*` skills.
-6. Prefer **smallest complete change**. No speculative features, deps, or refactors.
-7. End coding replies with 1–2 lines: what you skipped / did not check, and any risk.
+5. **Always** start with `using-superpowers`, then load the matching Superpowers process skill (`brainstorming`, `systematic-debugging`, `writing-plans`, `test-driven-development`, `verification-before-completion`, ...). See `execution.md` §Superpowers.
+6. For multi-step product work, use the **GSD phase loop** via matching `gsd-*` skills (GSD owns planning artifacts; do not also run Superpowers `writing-plans` for the same task).
+7. Prefer **smallest complete change**. No speculative features, deps, or refactors.
+8. End coding replies with 1–2 lines: what you skipped / did not check, and any risk.
 
 ## Reinstall / refresh skills
 
@@ -50,6 +54,10 @@ pnpm skills:install
 pnpm skills:link
 pnpm skills:list
 ```
+
+## Conflict rule
+
+User instruction > repo rules (this file set) > Superpowers (process) > Karpathy/Ponytail (size of change). Superpowers decides *how* to work; Ponytail/Karpathy cap *how much* is built.
 
 ## Do not
 

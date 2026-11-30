@@ -36,9 +36,11 @@ interface FeatureSlide {
 export function DynamicFeatureShowcase({
   theme = 'light',
   className = '',
+  centerTabs = false,
 }: {
   theme?: 'light' | 'dark';
   className?: string;
+  centerTabs?: boolean;
 }) {
   const [activeIdx, setActiveIdx] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
@@ -332,8 +334,19 @@ export function DynamicFeatureShowcase({
           : 'bg-white border-[var(--mp-border)] text-[var(--mp-ink)]'
       } ${className}`}
     >
-      <div className="border-b border-[var(--mp-border-subtle)] p-2 sm:p-2.5 flex items-center justify-between overflow-x-auto gap-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+      <div
+        className={`border-b border-[var(--mp-border-subtle)] p-2 sm:p-2.5 gap-2 ${
+          centerTabs
+            ? 'grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-center'
+            : 'flex items-center justify-between overflow-x-auto'
+        }`}
+      >
+        {centerTabs ? <div aria-hidden="true" /> : null}
+        <div
+          className={`flex items-center gap-1.5 py-0.5 ${
+            centerTabs ? 'flex-wrap justify-center' : 'overflow-x-auto scrollbar-none'
+          }`}
+        >
           {slides.map((s, idx) => {
             const isActive = idx === activeIdx;
             return (

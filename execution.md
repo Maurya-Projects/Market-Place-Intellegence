@@ -1,6 +1,6 @@
 # Skill Execution Guide
 
-How to use the three installed skill packs **in their own way**.  
+How to use the four installed skill packs **in their own way**.  
 Always pair with **`WORKFLOW.md`** (master) and **`instruction.md`**.
 
 Skill files live at: `.cursor/skills/<name>/SKILL.md` (junction → `.agents/skills/`).
@@ -13,7 +13,8 @@ Unless the user overrides, run this stack on **every** coding request:
 
 1. **Karpathy** — assume / clarify / simplify / surgical / verify  
 2. **Ponytail `full`** — smallest complete change; name skips + risks at the end  
-3. **GSD** — only when the work is a phase, milestone, ship, onboard, or named `/gsd-*` flow
+3. **Superpowers** — `using-superpowers` first, then the matching process skill (see §Superpowers)
+4. **GSD** — only when the work is a phase, milestone, ship, onboard, or named `/gsd-*` flow
 
 ---
 
@@ -75,7 +76,50 @@ Unless the user overrides, run this stack on **every** coding request:
 
 ---
 
-## 3. GSD Core — Git. Ship. Done.
+## 3. Superpowers (process skills)
+
+**Source:** https://github.com/obra/superpowers.git  
+**Way of working:** mandatory process before action — clarify/design, root-cause before fix, test first, plan, verify with evidence, review. If a skill might apply (even 1%), load it before responding.
+
+### When to activate which skill
+
+| User says / intent | Skill | Notes |
+|--------------------|-------|-------|
+| Start of any task (always) | `using-superpowers` | Check for applicable skills before answering |
+| Build / add / change behavior | `brainstorming` | Small change: agree in chat. Large: spec in `docs/superpowers/specs/` |
+| Multi-step feature with a spec | `writing-plans` | Saves to `docs/superpowers/plans/` |
+| Execute a plan inline | `executing-plans` | Current session |
+| Execute a plan with a subagent per task | `subagent-driven-development` | Most thorough |
+| 2+ independent tasks | `dispatching-parallel-agents` | No shared state |
+| Bug / test failure / unexpected behavior | `systematic-debugging` | Root cause before any fix |
+| Implement feature or bugfix | `test-driven-development` | RED → GREEN → REFACTOR |
+| Need an isolated branch/workspace | `using-git-worktrees` | Ask the user first |
+| Task done / before merge | `requesting-code-review` | Pair with `ponytail-review` |
+| Got review feedback | `receiving-code-review` | Verify before implementing |
+| About to say "done / fixed / passing" | `verification-before-completion` | Run checks, show evidence |
+| Implementation complete, pick merge/PR/keep/discard | `finishing-a-development-branch` | Pair with `gsd-ship` under GSD |
+| Create / edit a skill | `writing-skills` | |
+| Superpowers session went wrong | `diagnosing-superpowers` | |
+| User names `/superpowers` or `superpowers:<name>` | matching skill | Follow its `SKILL.md` exactly |
+
+### Execution steps (Superpowers)
+
+1. Load `.cursor/skills/using-superpowers/SKILL.md` first, then the specific skill(s) from the table.
+2. Say "Using <skill> to <purpose>" and follow the skill; make a todo per checklist item.
+3. Bug → `systematic-debugging` then `test-driven-development`. Feature → `brainstorming` then (if multi-step) `writing-plans`, then TDD.
+4. Never claim completion without `verification-before-completion`.
+
+### Composition with the other packs
+
+- **Precedence:** user instruction > repo rules (`WORKFLOW.md` etc.) > Superpowers (process) > Karpathy/Ponytail (size of change).
+- **Size:** plans and tests contain only what the request needs. Ponytail/Karpathy cap scope; Superpowers does not license extra files or abstractions.
+- **Planning owner:** under a `gsd-*` flow GSD owns plans (`.planning/`); skip `writing-plans` / `executing-plans` for that task. Outside GSD, Superpowers owns plans (`docs/superpowers/`).
+- **TDD exemption:** pure copy/styling edits (e.g. a Tailwind class) need no new test, per Ponytail.
+- **Brainstorming vs Karpathy "ask when unclear":** same goal; use `brainstorming` as the mechanism. Bugs go through `systematic-debugging`, not full brainstorming.
+
+---
+
+## 4. GSD Core — Git. Ship. Done.
 
 **Source:** https://github.com/open-gsd/gsd-core.git  
 **Way of working:** spec-driven phase loop with fresh-context execution. Heavy research/plan/execute work follows GSD artifacts under `.planning/` when that workflow is active.
@@ -122,11 +166,13 @@ Full command reference for GSD lives in the upstream docs; for any named `/gsd-*
 
 | User command type | Primary | Always also |
 |-------------------|---------|-------------|
-| Implement / fix / refactor | `ponytail` | `karpathy-guidelines` |
-| Code review of a change | `ponytail-review` | `karpathy-guidelines` |
-| Whole-repo audit | `ponytail-audit` | `karpathy-guidelines` |
-| Ambiguous product ask | `karpathy-guidelines` (clarify) then `ponytail` | — |
-| “Ship it” / PR / milestone / phase | matching `gsd-*` | Karpathy + Ponytail during code edits |
+| Implement a feature / refactor | `using-superpowers` → `brainstorming` → `ponytail` | `karpathy-guidelines`, `test-driven-development`, `verification-before-completion` |
+| Fix a bug | `using-superpowers` → `systematic-debugging` → `ponytail` | `karpathy-guidelines`, `test-driven-development`, `verification-before-completion` |
+| Multi-step plan (no GSD) | `writing-plans` → `executing-plans` / `subagent-driven-development` | Karpathy + Ponytail |
+| Code review of a change | `ponytail-review` + `requesting-code-review` | `karpathy-guidelines` |
+| Whole-repo audit | `ponytail-audit` | `karpathy-guidelines`, `using-superpowers` |
+| Ambiguous product ask | `using-superpowers` → `brainstorming` (clarify) then `ponytail` | `karpathy-guidelines` |
+| “Ship it” / PR / milestone / phase | matching `gsd-*` | Karpathy + Ponytail + Superpowers (`test-driven-development`, `verification-before-completion`, `finishing-a-development-branch`) |
 | Explicit skill name | that skill’s `SKILL.md` | Do not substitute |
 
 ---
@@ -135,7 +181,7 @@ Full command reference for GSD lives in the upstream docs; for any named `/gsd-*
 
 ```powershell
 pnpm exec skills list
-# Expect: ponytail*, karpathy-guidelines, gsd-* under project scope
+# Expect: ponytail*, karpathy-guidelines, superpowers skills (brainstorming, systematic-debugging, ...), gsd-* under project scope
 ```
 
 If missing, run `pnpm skills:install` (see `package.json` / `instruction.md`).
