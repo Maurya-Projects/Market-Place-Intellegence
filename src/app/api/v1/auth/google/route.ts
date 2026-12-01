@@ -15,7 +15,7 @@ import {
 } from '@/lib/google-oauth';
 
 export async function GET(req: NextRequest) {
-  const origin = resolveAppOrigin(process.env.NEXT_PUBLIC_APP_URL, publicRequestOrigin(req.headers, req.nextUrl.origin));
+  const origin = resolveAppOrigin(process.env.NEXT_PUBLIC_APP_URL, publicRequestOrigin(req.headers, req.nextUrl.origin), process.env.RENDER_EXTERNAL_URL);
   const from = safeOAuthReturnPath(req.nextUrl.searchParams.get('from'));
   const config = readGoogleConfig();
 

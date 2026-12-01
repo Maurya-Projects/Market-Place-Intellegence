@@ -91,13 +91,18 @@ export function publicRequestOrigin(headers: Headers, fallback: string): string 
   return `${proto}://${host}`;
 }
 
-export function resolveAppOrigin(configured: string | undefined, requestOrigin: string): string {
+const isHttpUrl = (v: string | undefined): v is string => !!v && /^https?:\/\//i.test(v);
+
+export function resolveAppOrigin(configured: string | undefined, requestOrigin: string, platformUrl?: string): string {
   const value = configured?.trim().replace(/\/$/, '');
   const request = requestOrigin.replace(/\/$/, '');
-  if (!value || !/^https?:\/\//i.test(value)) return request;
-  // A localhost URL copied into a deployed env must not win: Google would return the user to localhost.
-  if (isLoopbackOrigin(value) && !isLoopbackOrigin(request)) return request;
-  return value;
+  const platform = platformUrl?.trim().replace(/\/$/, '');
+  if (isHttpUrl(value) && !isLoopbackOrigin(value)) return value;
+  // Render sets RENDER_EXTERNAL_URL to the public address. A localhost app URL must not win on a deployed host.
+  if (isHttpUrl(platform)) return platform;
+  if (isHttpUrl(value) && isLoopbackOrigin(value) && !isLoopbackOrigin(request)) return request;
+  if (isHttpUrl(value)) return value;
+  return request;
 }
 
 export function readGoogleConfig(): { clientId: string; clientSecret: string } | null {

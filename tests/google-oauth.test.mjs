@@ -124,6 +124,14 @@ test('Google OAuth helpers', async (t) => {
     assert.equal(publicRequestOrigin(new Headers({ 'x-forwarded-host': 'a.example.com', 'x-forwarded-proto': 'javascript' }), 'http://localhost:3000'), 'http://a.example.com');
   });
 
+  await t.test('on Render, RENDER_EXTERNAL_URL wins over a localhost app URL even if proxy headers are missing', () => {
+    const renderUrl = 'https://market-place-intellegence.onrender.com';
+    assert.equal(resolveAppOrigin('http://localhost:3000', 'http://localhost:10000', renderUrl), renderUrl);
+    assert.equal(resolveAppOrigin(undefined, 'http://localhost:10000', renderUrl), renderUrl);
+    assert.equal(resolveAppOrigin('https://app.marketpulse.ai', 'http://localhost:10000', renderUrl), 'https://app.marketpulse.ai');
+    assert.equal(resolveAppOrigin('http://localhost:3000', 'http://localhost:3000', undefined), 'http://localhost:3000');
+  });
+
   await t.test('a localhost app URL is ignored on a deployed host, so Google returns to the real site', () => {
     assert.equal(resolveAppOrigin('http://localhost:3000', 'https://app.marketpulse.ai'), 'https://app.marketpulse.ai');
     assert.equal(resolveAppOrigin('http://127.0.0.1:3000', 'https://app.marketpulse.ai'), 'https://app.marketpulse.ai');
