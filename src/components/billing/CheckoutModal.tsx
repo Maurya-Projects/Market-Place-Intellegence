@@ -123,10 +123,10 @@ export function CheckoutModal({
       const orderData = checkoutData.data;
       setPaidOrderId(orderData.orderId);
 
-      // Check if standard Razorpay window is available and chosen
-      const hasRazorpayScript = typeof window !== 'undefined' && (window as any).Razorpay;
-
-      if (checkoutMode === 'razorpay' && hasRazorpayScript && !orderData.keyId.includes('demo')) {
+      if (checkoutMode === 'razorpay' && !orderData.keyId.includes('demo')) {
+        if (typeof window === 'undefined' || !(window as any).Razorpay) {
+          throw new Error('Razorpay checkout is still loading. Please try again in a moment.');
+        }
         // Launch official Razorpay standard popup
         const options = {
           key: orderData.keyId,
@@ -203,6 +203,7 @@ export function CheckoutModal({
       }
     } catch (err: any) {
       setError(err.message || 'Payment processing failed');
+      setPaying(false);
     } finally {
       if (checkoutMode === 'sandbox') {
         setPaying(false);

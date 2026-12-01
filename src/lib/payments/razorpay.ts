@@ -28,6 +28,37 @@ export function isSandboxPaymentSimulationAllowed(): boolean {
   return RAZORPAY_KEY_ID.includes('demo') || !process.env.RAZORPAY_KEY_ID;
 }
 
+const MIN_ORDER_AMOUNT_MINOR = 100;
+
+export class PaymentOrderError extends Error {
+  status: number;
+  constructor(message: string, status = 500) {
+    super(message);
+    this.name = 'PaymentOrderError';
+    this.status = status;
+  }
+}
+
+/** Creates the Razorpay order (amount in paise). Never falls back to a fake id. */
+export async function createProviderOrder(
+  client: { orders: { create: (body: any) => Promise<{ id?: string }> } },
+  params: { amountMinor: number; receipt: string; notes?: Record<string, string> }
+): Promise<string> {
+  const { amountMinor, receipt, notes } = params;
+  if (!Number.isInteger(amountMinor) || amountMinor < MIN_ORDER_AMOUNT_MINOR) {
+    throw new PaymentOrderError(`Order amount must be at least ${MIN_ORDER_AMOUNT_MINOR} paise.`, 400);
+  }
+  try {
+    const order = await client.orders.create({ amount: amountMinor, currency: 'INR', receipt, notes });
+    if (!order?.id) throw new Error('Razorpay returned no order id.');
+    return order.id;
+  } catch (err: any) {
+    // The Razorpay SDK rejects with a plain object: { statusCode, error: { description } }
+    const reason = err?.error?.description || err?.message || 'unknown error';
+    throw new PaymentOrderError(`Razorpay order creation failed: ${reason}`, 500);
+  }
+}
+
 export interface CreateOrderParams {
   workspaceId: string;
   orderType: 'credit_pack' | 'subscription' | 'topup';
@@ -74,6 +105,19 @@ export async function createPaymentOrder(params: CreateOrderParams) {
   const orderNumber = `MP-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
   const idempotencyKey = `order-create-${workspaceId}-${Date.now()}-${Math.random().toString(36).substring(7)}`;
 
+  // Create the Razorpay order first so a gateway failure leaves no orphan pending order.
+  // Without a client, only the local sandbox simulator may use a placeholder order id.
+  let providerOrderId = `order_${Math.random().toString(36).substring(2, 16)}`;
+  if (razorpayClient) {
+    providerOrderId = await createProviderOrder(razorpayClient, {
+      amountMinor: totalMinor,
+      receipt: orderNumber,
+      notes: { workspaceId, orderNumber },
+    });
+  } else if (!isSandboxPaymentSimulationAllowed()) {
+    throw new PaymentOrderError('Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.', 500);
+  }
+
   // Create internal order
   const internalOrder = await prisma.order.create({
     data: {
@@ -90,24 +134,6 @@ export async function createPaymentOrder(params: CreateOrderParams) {
       idempotencyKey,
     },
   });
-
-  // Create order via Razorpay API if live/test credentials are configured, or fallback to valid sandbox order id
-  let providerOrderId = `order_${Math.random().toString(36).substring(2, 16)}`;
-  if (razorpayClient) {
-    try {
-      const rzpOrder = await razorpayClient.orders.create({
-        amount: totalMinor,
-        currency: 'INR',
-        receipt: internalOrder.orderNumber,
-        notes: { workspaceId, orderId: internalOrder.id },
-      });
-      if (rzpOrder?.id) {
-        providerOrderId = rzpOrder.id;
-      }
-    } catch (rzpErr) {
-      console.warn('Live Razorpay order creation fallback:', rzpErr);
-    }
-  }
 
   // Create payment record in pending state
   await prisma.payment.create({

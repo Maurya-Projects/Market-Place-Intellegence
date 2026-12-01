@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
-import { createPaymentOrder } from '@/lib/payments/razorpay';
+import { createPaymentOrder, PaymentOrderError } from '@/lib/payments/razorpay';
 import { hasPermission } from '@/lib/permissions';
 import {
   parseJsonBody,
@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
     if (error instanceof ValidationError) return validationErrorResponse(error);
     const message = error.message || 'Checkout failed';
     const notFound = /not found/i.test(message);
-    return NextResponse.json({ error: { message } }, { status: notFound ? 404 : 500 });
+    const status = error instanceof PaymentOrderError ? error.status : notFound ? 404 : 500;
+    return NextResponse.json({ error: { message } }, { status });
   }
 }
