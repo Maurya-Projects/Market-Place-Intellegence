@@ -34,3 +34,21 @@ test('sandbox simulate-pay is blocked in production', () => {
   assert.match(src, /NODE_ENV|isSandboxPaymentSimulationAllowed/);
   assert.match(src, /production|FORBIDDEN|not available/i);
 });
+
+test('insights overview route enforces auth and workspace isolation', () => {
+  const src = readApi(path.join('insights', 'overview', 'route.ts'));
+  assert.match(src, /getAuthContext/);
+  assert.match(src, /workspaceId\s*=\s*auth\.workspace\.id|workspaceId:\s*auth\.workspace\.id/);
+});
+
+test('AppShell navigation exposes Action Center and Reviews without Live/50x hype', () => {
+  const src = fs.readFileSync(path.join(root, 'src', 'components', 'dashboard', 'AppShell.tsx'), 'utf8');
+  assert.match(src, /\/dashboard\/actions/);
+  assert.match(src, /\/dashboard\/reviews/);
+  assert.doesNotMatch(src, /50x|\bLive\b/);
+});
+
+test('Fetch page header removes Live Connected and 50x hype', () => {
+  const src = fs.readFileSync(path.join(root, 'src', 'app', 'dashboard', 'fetch', 'page.tsx'), 'utf8');
+  assert.doesNotMatch(src, /Live Connected|50x\s*(Batch|Concurrency|Engine)/i);
+});

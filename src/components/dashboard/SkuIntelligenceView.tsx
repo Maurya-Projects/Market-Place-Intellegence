@@ -25,6 +25,9 @@ import {
   BarChart3,
   Layers,
   Info,
+  MessageSquare,
+  ThumbsUp,
+  ThumbsDown,
 } from '@/components/ui/icons';
 
 // ============================================================================
@@ -166,8 +169,8 @@ interface SkuIntelligenceViewProps {
 }
 
 export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewProps) {
-  // Navigation & View Tab: 'pricing' (Image 1) or 'reviews' (Images 2, 3, 4)
-  const [activeTab, setActiveTab] = useState<'pricing' | 'reviews'>('pricing');
+  // Navigation & View Tab: 'pricing', 'reviews', or 'customer_reviews'
+  const [activeTab, setActiveTab] = useState<'pricing' | 'reviews' | 'customer_reviews'>('pricing');
 
   // Database products from user workspace
   const [dbProducts, setDbProducts] = useState<any[]>([]);
@@ -192,6 +195,12 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
   const [mappingSubmitting, setMappingSubmitting] = useState<boolean>(false);
   const [mappingError, setMappingError] = useState<string | null>(null);
 
+  // Customer Reviews Tab state
+  const [skuReviews, setSkuReviews] = useState<any[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState<boolean>(false);
+  const [reviewSentimentFilter, setReviewSentimentFilter] = useState<string>('ALL');
+  const [reviewRatingFilter, setReviewRatingFilter] = useState<string>('ALL');
+
   // Load database products
   const loadDbProducts = async () => {
     try {
@@ -202,6 +211,29 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
       console.error(e);
     }
   };
+
+  const loadSkuReviews = async (productId?: string) => {
+    setReviewsLoading(true);
+    try {
+      const url = new URL('/api/v1/reviews', window.location.origin);
+      if (productId && !productId.startsWith('bench-')) {
+        url.searchParams.set('productId', productId);
+      }
+      const res = await fetch(url.toString());
+      const json = await res.json();
+      setSkuReviews(json.data?.reviews || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'customer_reviews') {
+      loadSkuReviews(!selectedProductId.startsWith('bench-') ? selectedProductId : undefined);
+    }
+  }, [activeTab, selectedProductId]);
 
   useEffect(() => {
     loadDbProducts();
@@ -510,17 +542,23 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            {activeTab === 'pricing' ? 'SKU Pricing History' : 'SKU Rating & Reviews History'}
+            {activeTab === 'pricing'
+              ? 'SKU Pricing History'
+              : activeTab === 'reviews'
+              ? 'SKU Rating & Reviews History'
+              : 'SKU Customer Reviews'}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
             {activeTab === 'pricing'
               ? 'Single-SKU price trajectory, price benchmarks, and competitor price deltas.'
-              : 'Customer rating velocity, cumulative review volume, and defect signal mining.'}
+              : activeTab === 'reviews'
+              ? 'Customer rating velocity, cumulative review volume, and defect signal mining.'
+              : 'Individual buyer reviews, star tiers, verified status, and sentiment analysis for this SKU.'}
           </p>
         </div>
 
         {/* View Switcher Pills */}
-        <div className="inline-flex p-1 bg-slate-200/70 rounded-lg border border-slate-300/80 shadow-2xs self-start md:self-auto">
+        <div className="inline-flex flex-wrap p-1 bg-slate-200/70 rounded-lg border border-slate-300/80 shadow-2xs self-start md:self-auto gap-0.5">
           <button
             onClick={() => setActiveTab('pricing')}
             className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 ${
@@ -541,7 +579,18 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
             }`}
           >
             <Star className="w-3.5 h-3.5" />
-            <span>Rating & Reviews</span>
+            <span>Rating &amp; Reviews</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('customer_reviews')}
+            className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 ${
+              activeTab === 'customer_reviews'
+                ? 'bg-white text-[#0052CC] shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>Customer Reviews</span>
           </button>
         </div>
       </div>
@@ -593,7 +642,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
             placeholder="Search SKU / ASIN / FSN…"
             options={[
               {
-                label: 'Live Benchmark Datasets (Matches Screenshots)',
+                label: 'Benchmark Datasets (Sample Reference)',
                 options: [
                   {
                     value: 'bench-air-spxg-7275',
@@ -1587,6 +1636,180 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
               </table>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* VIEW C: CUSTOMER REVIEWS & SENTIMENT */}
+      {/* ========================================================================= */}
+      {activeTab === 'customer_reviews' && (
+        <div className="space-y-5">
+          <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-xs flex flex-wrap items-center gap-3 text-xs">
+            <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
+              <Filter className="w-3.5 h-3.5" />
+              <span>Filter:</span>
+            </div>
+            <Select
+              value={reviewSentimentFilter}
+              onChange={setReviewSentimentFilter}
+              options={[
+                { label: 'All Sentiments', value: 'ALL' },
+                { label: 'Positive (4★–5★)', value: 'POSITIVE' },
+                { label: 'Neutral (3★)', value: 'NEUTRAL' },
+                { label: 'Negative (1★–2★)', value: 'NEGATIVE' },
+              ]}
+            />
+            <Select
+              value={reviewRatingFilter}
+              onChange={setReviewRatingFilter}
+              options={[
+                { label: 'All Ratings', value: 'ALL' },
+                { label: '5 Stars', value: '5' },
+                { label: '4 Stars', value: '4' },
+                { label: '3 Stars', value: '3' },
+                { label: '2 Stars', value: '2' },
+                { label: '1 Star', value: '1' },
+              ]}
+            />
+            <button
+              type="button"
+              onClick={() => loadSkuReviews(!isBenchmarkProduct ? selectedProductId : undefined)}
+              className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0052CC] hover:bg-[#0747A6] text-white rounded font-semibold transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${reviewsLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh Reviews</span>
+            </button>
+          </div>
+
+          {(() => {
+            const positiveCount = skuReviews.filter((r: any) => r.sentimentTag === 'POSITIVE').length;
+            const negativeCount = skuReviews.filter((r: any) => r.sentimentTag === 'NEGATIVE').length;
+            const neutralCount = skuReviews.filter((r: any) => r.sentimentTag === 'NEUTRAL').length;
+            const total = skuReviews.length;
+
+            return (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="bg-white p-3.5 rounded-lg border border-slate-200 shadow-xs">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Total Reviews</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">{total}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Fetched from marketplace</div>
+                </div>
+                <div className="bg-white p-3.5 rounded-lg border border-emerald-200 shadow-xs">
+                  <div className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider">Positive</div>
+                  <div className="text-2xl font-black text-emerald-600 mt-1">{positiveCount}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    {total > 0 ? Math.round((positiveCount / total) * 100) : 0}% 4★–5★ share
+                  </div>
+                </div>
+                <div className="bg-white p-3.5 rounded-lg border border-amber-200 shadow-xs">
+                  <div className="text-[10px] font-semibold text-amber-600 uppercase tracking-wider">Neutral</div>
+                  <div className="text-2xl font-black text-amber-600 mt-1">{neutralCount}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    {total > 0 ? Math.round((neutralCount / total) * 100) : 0}% 3★ share
+                  </div>
+                </div>
+                <div className="bg-white p-3.5 rounded-lg border border-rose-200 shadow-xs">
+                  <div className="text-[10px] font-semibold text-rose-600 uppercase tracking-wider">Critical</div>
+                  <div className="text-2xl font-black text-rose-600 mt-1">{negativeCount}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    {total > 0 ? Math.round((negativeCount / total) * 100) : 0}% 1★–2★ defect signal
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {reviewsLoading ? (
+            <div className="bg-white p-12 text-center text-xs text-slate-400 rounded-lg border border-slate-200">
+              Loading customer reviews…
+            </div>
+          ) : (() => {
+            const filtered = skuReviews.filter((r: any) => {
+              if (reviewSentimentFilter !== 'ALL' && r.sentimentTag !== reviewSentimentFilter) return false;
+              if (reviewRatingFilter !== 'ALL' && String(r.rating) !== reviewRatingFilter) return false;
+              return true;
+            });
+
+            if (filtered.length === 0) {
+              return (
+                <div className="bg-white p-12 text-center rounded-lg border border-slate-200 text-xs text-slate-400 space-y-1.5">
+                  <MessageSquare className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                  <div className="font-semibold text-slate-600">No buyer reviews found</div>
+                  <div className="text-slate-400">
+                    {skuReviews.length === 0
+                      ? 'Run a scrape with Customer Reviews enabled in Fetch Data, or select a tracked SKU with ingested reviews.'
+                      : 'No reviews match the active sentiment or rating filter.'}
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-3">
+                <div className="text-xs text-slate-500 font-medium">
+                  Showing {filtered.length} of {skuReviews.length} reviews
+                </div>
+                {filtered.map((rev: any) => {
+                  const sentBadge =
+                    rev.sentimentTag === 'POSITIVE'
+                      ? 'success'
+                      : rev.sentimentTag === 'NEGATIVE'
+                      ? 'danger'
+                      : 'neutral';
+                  const SentIcon =
+                    rev.sentimentTag === 'NEGATIVE' ? ThumbsDown : ThumbsUp;
+
+                  return (
+                    <div
+                      key={rev.id}
+                      className="bg-white rounded-lg border border-slate-200 shadow-xs p-4 text-xs space-y-2.5"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="inline-flex items-center gap-1 font-bold text-amber-500">
+                            <Star className="w-3.5 h-3.5" />
+                            <span>{rev.rating}.0</span>
+                          </span>
+                          <span className="font-bold text-slate-900 text-sm">{rev.title || 'Customer Review'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {rev.product?.brand && (
+                            <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                              {rev.product.brand}
+                            </span>
+                          )}
+                          <Badge variant={sentBadge} size="sm">
+                            <span className="inline-flex items-center gap-1">
+                              <SentIcon className="w-3 h-3" />
+                              {rev.sentimentTag || 'NEUTRAL'}
+                            </span>
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <p className="text-slate-700 leading-relaxed">{rev.content}</p>
+
+                      <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-100">
+                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                          <CheckCircle2 className="w-3 h-3" />
+                          {rev.verifiedPurchase ? 'Verified Marketplace Purchase' : 'Marketplace Buyer'}
+                        </span>
+                        <span>
+                          {rev.reviewDate
+                            ? new Date(rev.reviewDate).toLocaleDateString('en-IN', {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                              })
+                            : 'Recent'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       )}
 

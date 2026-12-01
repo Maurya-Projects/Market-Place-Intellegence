@@ -27,6 +27,7 @@ import {
   Plus,
   Building2,
   Check,
+  AlertTriangle,
 } from '@/components/ui/icons';
 import { CheckoutModal } from '../billing/CheckoutModal';
 import { BrandLogo } from '@/components/brand/BrandLogo';
@@ -151,15 +152,17 @@ export function AppShell({ children }: AppShellProps) {
       category: 'Intelligence',
       items: [
         { label: 'Overview', href: '/dashboard', icon: LayoutDashboard },
-        { label: 'SKU intel', href: '/dashboard/intelligence', icon: Sparkles },
-        { label: 'Price matrix', href: '/dashboard/matrix', icon: TrendingUp },
+        { label: 'Price Matrix', href: '/dashboard/matrix', icon: TrendingUp },
+        { label: 'SKU Intel', href: '/dashboard/intelligence', icon: Sparkles },
+        { label: 'Action Center', href: '/dashboard/actions', icon: AlertTriangle },
+        { label: 'Reviews', href: '/dashboard/reviews', icon: MessageSquare },
       ],
     },
     {
-      category: 'Data',
+      category: 'Data & Scraping',
       items: [
         { label: 'Catalog', href: '/dashboard/products', icon: Package },
-        { label: 'Fetch', href: '/dashboard/fetch', icon: Zap },
+        { label: 'Fetch Data', href: '/dashboard/fetch', icon: Zap },
         { label: 'Jobs', href: '/dashboard/jobs', icon: Clock },
       ],
     },
@@ -358,11 +361,8 @@ export function AppShell({ children }: AppShellProps) {
 
           <div className="p-3 border-t border-[var(--mp-border-subtle)] text-[12px] text-[var(--mp-ink-muted)]">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-[var(--mp-ink)]">Coverage</span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Live
-              </span>
+              <span className="font-medium text-[var(--mp-ink)]">Marketplaces</span>
+              <span className="text-[11px] font-medium text-[var(--mp-ink-subtle)]">India</span>
             </div>
             <p className="mt-1 text-[11px] text-[var(--mp-ink-subtle)]">Amazon India · Flipkart</p>
           </div>

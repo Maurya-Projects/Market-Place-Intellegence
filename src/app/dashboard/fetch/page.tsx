@@ -329,9 +329,8 @@ export default function FetchPage() {
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-              <span>Marketplace Scrape Engine</span>
-              <Badge variant="neutral" size="sm">Live Connected • 50x Batch</Badge>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+              Marketplace Scrape Engine
             </h1>
             <p className="text-xs text-slate-500 mt-1">
               Select your scraping mode, target Indian pincodes, and toggle exact attributes to fetch for your products and competitors.
@@ -414,9 +413,9 @@ export default function FetchPage() {
             </div>
 
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500">Live Provider:</span>
+              <span className="text-slate-500">Execution Mode:</span>
               <span className="font-semibold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                High-Speed Crawl Engine (50x Concurrency)
+                Queued Batch Pipeline
               </span>
             </div>
           </div>
@@ -454,7 +453,7 @@ export default function FetchPage() {
           </div>
         </div>
 
-        {/* Live Job Execution Status Card (if active) */}
+        {/* Job Execution Status Card (if active) */}
         {activeJob && (
           <div className="bg-white rounded-lg border border-slate-200 shadow-md p-5 space-y-4">
             <div className="flex items-center justify-between">
@@ -467,7 +466,7 @@ export default function FetchPage() {
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Job {activeJob.id}</h3>
                   <div className="text-[11px] text-slate-500">
-                    Status: <span className="font-semibold uppercase">{activeJob.status}</span> • Concurrency: 50 Workers
+                    Status: <span className="font-semibold uppercase">{activeJob.status}</span> · {activeJob.uniqueTargets} targets
                   </div>
                 </div>
               </div>
