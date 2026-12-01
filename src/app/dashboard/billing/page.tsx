@@ -195,7 +195,7 @@ export default function BillingPage() {
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#0052CC] shrink-0" />
               <span>
-                <strong>1-Month Credit Validity:</strong> All purchased and subscription credits are valid for 30 days from grant date. Unused balances auto-expire after 30 days.
+                <strong>Credit Validity Policy:</strong> Prepaid purchased credit packs never expire. Subscription and promotional bonus credits are valid for 30 days from grant date.
               </span>
             </div>
             <span className="text-[10px] text-slate-400 font-mono">FIFO Credit Accounting</span>
@@ -241,7 +241,7 @@ export default function BillingPage() {
           <div className="space-y-6">
             <div>
               <h2 className="text-sm font-bold text-slate-900">Prepaid Credit Packs (Pay-As-You-Go)</h2>
-              <p className="text-xs text-slate-500">Credits never expire. No contracts or sales calls required.</p>
+              <p className="text-xs text-slate-500">Purchased credit packs never expire. No contracts or sales calls required.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">

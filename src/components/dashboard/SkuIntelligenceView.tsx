@@ -36,62 +36,62 @@ import {
 
 const BENCHMARK_PRICING_SKU = {
   id: 'bench-air-spxg-7275',
-  sku: 'AIR-SPXG-7275',
-  brand: 'Ortho SpineX Grey',
-  identifier: 'B0FF4R79R7',
-  title: 'Ortho SpineX Grey High Resilience Orthopedic Dual Layer Mattress',
+  sku: 'DEMO-SKU-7275',
+  brand: 'SampleBrand Pro',
+  identifier: 'B0DEMO7275',
+  title: 'SampleBrand Pro High-Density Dual Layer Home Essential',
   marketplace: 'AMAZON_IN',
-  latestPrice: 11037,
-  mrp: 21200,
-  discountPct: 48,
+  latestPrice: 8490,
+  mrp: 15990,
+  discountPct: 47,
   rating: 0,
   reviewCount: 0,
   buyboxStatus: 'ACTIVE',
   competitors: [
-    { id: 'c1', competitorBrand: 'Coirfit', identifier: 'B07QHLC243', latestPrice: 51982, mrp: 65800, discountPct: 21, rating: 5, reviewCount: 1 },
-    { id: 'c2', competitorBrand: 'Wakeup India', identifier: 'B0FTVWBC2V', latestPrice: 11551, mrp: 19900, discountPct: 42, rating: 4, reviewCount: 1836 },
-    { id: 'c3', competitorBrand: 'Spring Tek', identifier: 'B0G3XJ83C9', latestPrice: 18998, mrp: 29200, discountPct: 35, rating: 4, reviewCount: 1013 },
-    { id: 'c4', competitorBrand: 'Hypnos Allure', identifier: 'B0GHZGKS54', latestPrice: 10864, mrp: 20100, discountPct: 46, rating: 0, reviewCount: 0 },
-    { id: 'c5', competitorBrand: 'Centuary', identifier: 'B0CBFSJG3X', latestPrice: 10839, mrp: 19700, discountPct: 45, rating: 4.1, reviewCount: 2726 },
-    { id: 'c6', competitorBrand: 'Livpure', identifier: 'B08HK2266Q', latestPrice: 11298, mrp: 19800, discountPct: 43, rating: 4, reviewCount: 2303 },
-    { id: 'c7', competitorBrand: 'Amore', identifier: 'B0FGXPRBXS', latestPrice: 14212, mrp: 20300, discountPct: 30, rating: 3.8, reviewCount: 154 },
-    { id: 'c8', competitorBrand: 'Nilkamal', identifier: 'B0NJD1LFH9', latestPrice: 11390, mrp: 18900, discountPct: 40, rating: 4.2, reviewCount: 480 },
+    { id: 'c1', competitorBrand: 'ApexHome', identifier: 'B0DEMO1001', latestPrice: 12450, mrp: 18500, discountPct: 33, rating: 4.5, reviewCount: 412 },
+    { id: 'c2', competitorBrand: 'CrestLiving', identifier: 'B0DEMO1002', latestPrice: 8990, mrp: 15490, discountPct: 42, rating: 4.1, reviewCount: 1420 },
+    { id: 'c3', competitorBrand: 'LoomCraft', identifier: 'B0DEMO1003', latestPrice: 11250, mrp: 17900, discountPct: 37, rating: 4.0, reviewCount: 890 },
+    { id: 'c4', competitorBrand: 'NordRest', identifier: 'B0DEMO1004', latestPrice: 8290, mrp: 14900, discountPct: 44, rating: 0, reviewCount: 0 },
+    { id: 'c5', competitorBrand: 'PureSlumber', identifier: 'B0DEMO1005', latestPrice: 8640, mrp: 15800, discountPct: 45, rating: 4.2, reviewCount: 2150 },
+    { id: 'c6', competitorBrand: 'TerraSleep', identifier: 'B0DEMO1006', latestPrice: 9120, mrp: 16200, discountPct: 44, rating: 4.0, reviewCount: 1680 },
+    { id: 'c7', competitorBrand: 'ZenCo Home', identifier: 'B0DEMO1007', latestPrice: 10390, mrp: 14990, discountPct: 31, rating: 3.9, reviewCount: 215 },
+    { id: 'c8', competitorBrand: 'VerveHome', identifier: 'B0DEMO1008', latestPrice: 8890, mrp: 14800, discountPct: 40, rating: 4.3, reviewCount: 540 },
   ],
 };
 
 const BENCHMARK_REVIEW_SKU = {
   id: 'bench-air-duog-3675',
-  sku: 'AIR-DUOG-3675',
-  brand: 'Dual Ortho Grey',
-  identifier: 'B0FF4RRGB3',
-  title: 'Dual Ortho Grey 6-Inch Reversible Comfort Mattress',
+  sku: 'DEMO-SKU-3675',
+  brand: 'SampleBrand Core',
+  identifier: 'B0DEMO3675',
+  title: 'SampleBrand Core 6-Inch Reversible Series',
   marketplace: 'AMAZON_IN',
-  latestPrice: 11037,
-  mrp: 21200,
-  discountPct: 48,
+  latestPrice: 8490,
+  mrp: 15990,
+  discountPct: 47,
   rating: 0,
   reviewCount: 0,
   buyboxStatus: 'ACTIVE',
-  starDistribution: { 1: 21, 2: 2, 3: 8, 4: 10, 5: 59 },
+  starDistribution: { 1: 18, 2: 4, 3: 8, 4: 12, 5: 58 },
   competitors: [
-    { id: 'cr1', competitorBrand: 'Kurl-On', identifier: 'B0H4RCW5VK', latestRating: 3.9, latestReviewCount: 206, latestPrice: 14500, starDistribution: { 1: 12, 2: 4, 3: 10, 4: 20, 5: 54 } },
-    { id: 'cr2', competitorBrand: 'Sleepyhead', identifier: 'B084QJG7NL', latestRating: 4.3, latestReviewCount: 17461, latestPrice: 12499, starDistribution: { 1: 8, 2: 3, 3: 6, 4: 18, 5: 65 } },
-    { id: 'cr3', competitorBrand: 'Centuary', identifier: 'B0CBFR2JQ2', latestRating: 4.1, latestReviewCount: 2726, latestPrice: 10839, starDistribution: { 1: 11, 2: 3, 3: 7, 4: 17, 5: 62 }, competitorTitle: 'Centuary Mattresses Sleepables Orthopedic Memory Foam Mattress' },
-    { id: 'cr4', competitorBrand: 'Nilkamal', identifier: 'B0986WYCHL', latestRating: 4.2, latestReviewCount: 480, latestPrice: 11390, starDistribution: { 1: 9, 2: 4, 3: 8, 4: 19, 5: 60 } },
-    { id: 'cr5', competitorBrand: 'Hypnos Allure', identifier: 'B0GHZ6XM8D', latestRating: 0, latestReviewCount: 0, latestPrice: 10864, starDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
-    { id: 'cr6', competitorBrand: 'Wakeup India', identifier: 'B0DYV2WTFW', latestRating: 4.0, latestReviewCount: 1836, latestPrice: 11551, starDistribution: { 1: 13, 2: 4, 3: 9, 4: 18, 5: 56 } },
-    { id: 'cr7', competitorBrand: 'Springwel', identifier: 'B079R94DG2', latestRating: 4.0, latestReviewCount: 1013, latestPrice: 15200, starDistribution: { 1: 14, 2: 5, 3: 8, 4: 18, 5: 55 } },
-    { id: 'cr8', competitorBrand: 'Florance', identifier: 'B0FQPDRJR6', latestRating: 4.4, latestReviewCount: 853, latestPrice: 13400, starDistribution: { 1: 7, 2: 3, 3: 5, 4: 16, 5: 69 } },
-    { id: 'cr9', competitorBrand: 'Coirfit', identifier: 'B0CYTFMR8H', latestRating: 5.0, latestReviewCount: 1, latestPrice: 51982, starDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 100 } },
-    { id: 'cr10', competitorBrand: 'Feather Sleep', identifier: 'B0C38P2RL7', latestRating: 4.0, latestReviewCount: 371, latestPrice: 9999, starDistribution: { 1: 12, 2: 5, 3: 10, 4: 19, 5: 54 } },
-    { id: 'cr11', competitorBrand: 'Sleepwell', identifier: 'B0HFN5K17Y', latestRating: 4.2, latestReviewCount: 240, latestPrice: 16800, starDistribution: { 1: 10, 2: 4, 3: 7, 4: 17, 5: 62 } },
-    { id: 'cr12', competitorBrand: 'Wakefit', identifier: 'B00RACAK10', latestRating: 4.4, latestReviewCount: 43912, latestPrice: 11999, starDistribution: { 1: 7, 2: 3, 3: 6, 4: 16, 5: 68 } },
-    { id: 'cr13', competitorBrand: 'Grassberry', identifier: 'B09MKJN4K7', latestRating: 0, latestReviewCount: 0, latestPrice: 12800, starDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
-    { id: 'cr14', competitorBrand: 'Sleepsutra', identifier: 'B0FQJR4QCB', latestRating: 2.0, latestReviewCount: 1, latestPrice: 8900, starDistribution: { 1: 50, 2: 50, 3: 0, 4: 0, 5: 0 } },
-    { id: 'cr15', competitorBrand: 'Livpure', identifier: 'B08MQKKRH3', latestRating: 4.0, latestReviewCount: 2303, latestPrice: 11298, starDistribution: { 1: 12, 2: 4, 3: 9, 4: 18, 5: 57 } },
-    { id: 'cr16', competitorBrand: 'Duroflex', identifier: 'B098K16TWG', latestRating: 4.0, latestReviewCount: 51, latestPrice: 16199, starDistribution: { 1: 11, 2: 4, 3: 10, 4: 18, 5: 57 } },
-    { id: 'cr17', competitorBrand: 'Comforto', identifier: 'B07X417WSC', latestRating: 3.2, latestReviewCount: 5, latestPrice: 9400, starDistribution: { 1: 25, 2: 15, 3: 20, 4: 20, 5: 20 } },
-    { id: 'cr18', competitorBrand: 'Dolfit India', identifier: 'B0DC6GLY95', latestRating: 0, latestReviewCount: 0, latestPrice: 10200, starDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
+    { id: 'cr1', competitorBrand: 'NovaRest', identifier: 'B0DEMO2001', latestRating: 3.9, latestReviewCount: 240, latestPrice: 10900, starDistribution: { 1: 12, 2: 4, 3: 10, 4: 20, 5: 54 } },
+    { id: 'cr2', competitorBrand: 'AuraLiving', identifier: 'B0DEMO2002', latestRating: 4.3, latestReviewCount: 8420, latestPrice: 9690, starDistribution: { 1: 8, 2: 3, 3: 6, 4: 18, 5: 65 } },
+    { id: 'cr3', competitorBrand: 'PureSlumber', identifier: 'B0DEMO2003', latestRating: 4.2, latestReviewCount: 2150, latestPrice: 8640, starDistribution: { 1: 11, 2: 3, 3: 7, 4: 17, 5: 62 }, competitorTitle: 'PureSlumber Essential Orthopedic Support Series' },
+    { id: 'cr4', competitorBrand: 'VerveHome', identifier: 'B0DEMO2004', latestRating: 4.3, latestReviewCount: 540, latestPrice: 8890, starDistribution: { 1: 9, 2: 4, 3: 8, 4: 19, 5: 60 } },
+    { id: 'cr5', competitorBrand: 'NordRest', identifier: 'B0DEMO2005', latestRating: 0, latestReviewCount: 0, latestPrice: 8290, starDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
+    { id: 'cr6', competitorBrand: 'CrestLiving', identifier: 'B0DEMO2006', latestRating: 4.0, latestReviewCount: 1420, latestPrice: 8990, starDistribution: { 1: 13, 2: 4, 3: 9, 4: 18, 5: 56 } },
+    { id: 'cr7', competitorBrand: 'OakLeaf', identifier: 'B0DEMO2007', latestRating: 4.0, latestReviewCount: 910, latestPrice: 11800, starDistribution: { 1: 14, 2: 5, 3: 8, 4: 18, 5: 55 } },
+    { id: 'cr8', competitorBrand: 'BrizeHome', identifier: 'B0DEMO2008', latestRating: 4.4, latestReviewCount: 740, latestPrice: 10200, starDistribution: { 1: 7, 2: 3, 3: 5, 4: 16, 5: 69 } },
+    { id: 'cr9', competitorBrand: 'ApexHome', identifier: 'B0DEMO2009', latestRating: 4.6, latestReviewCount: 312, latestPrice: 12450, starDistribution: { 1: 4, 2: 2, 3: 6, 4: 18, 5: 70 } },
+    { id: 'cr10', competitorBrand: 'CloudForm', identifier: 'B0DEMO2010', latestRating: 4.0, latestReviewCount: 371, latestPrice: 7999, starDistribution: { 1: 12, 2: 5, 3: 10, 4: 19, 5: 54 } },
+    { id: 'cr11', competitorBrand: 'SolaceCraft', identifier: 'B0DEMO2011', latestRating: 4.2, latestReviewCount: 240, latestPrice: 12900, starDistribution: { 1: 10, 2: 4, 3: 7, 4: 17, 5: 62 } },
+    { id: 'cr12', competitorBrand: 'KiteHome', identifier: 'B0DEMO2012', latestRating: 4.4, latestReviewCount: 9640, latestPrice: 9290, starDistribution: { 1: 7, 2: 3, 3: 6, 4: 16, 5: 68 } },
+    { id: 'cr13', competitorBrand: 'MeadowCraft', identifier: 'B0DEMO2013', latestRating: 0, latestReviewCount: 0, latestPrice: 9800, starDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
+    { id: 'cr14', competitorBrand: 'PineRest', identifier: 'B0DEMO2014', latestRating: 2.5, latestReviewCount: 4, latestPrice: 7100, starDistribution: { 1: 50, 2: 25, 3: 25, 4: 0, 5: 0 } },
+    { id: 'cr15', competitorBrand: 'TerraSleep', identifier: 'B0DEMO2015', latestRating: 4.0, latestReviewCount: 1680, latestPrice: 9120, starDistribution: { 1: 12, 2: 4, 3: 9, 4: 18, 5: 57 } },
+    { id: 'cr16', competitorBrand: 'DriftLine', identifier: 'B0DEMO2016', latestRating: 4.1, latestReviewCount: 82, latestPrice: 11990, starDistribution: { 1: 11, 2: 4, 3: 10, 4: 18, 5: 57 } },
+    { id: 'cr17', competitorBrand: 'CoreEase', identifier: 'B0DEMO2017', latestRating: 3.4, latestReviewCount: 19, latestPrice: 7600, starDistribution: { 1: 21, 2: 16, 3: 21, 4: 21, 5: 21 } },
+    { id: 'cr18', competitorBrand: 'HarborNest', identifier: 'B0DEMO2018', latestRating: 0, latestReviewCount: 0, latestPrice: 8100, starDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
   ],
 };
 
@@ -99,34 +99,34 @@ const HISTORICAL_LOG_RECORDS = [
   {
     date: '28 Nov 2026, 9:47 am',
     ourR: '0 ★',
-    compR: '4.1 ★',
-    gap: '+4.1 ★',
-    revs: 2726,
+    compR: '4.2 ★',
+    gap: '+4.2 ★',
+    revs: 2150,
     fiveStar: '62%',
     crit: '14%',
-    title: 'Centuary Mattresses Sleepables Orthopedic Memory Foam Mattress',
+    title: 'PureSlumber Essential Orthopedic Support Series',
     status: 'HEALTHY VELOCITY',
   },
   {
     date: '25 Nov 2026, 9:50 am',
     ourR: '0 ★',
-    compR: '4.1 ★',
-    gap: '+4.1 ★',
-    revs: 2715,
+    compR: '4.2 ★',
+    gap: '+4.2 ★',
+    revs: 2138,
     fiveStar: '61%',
     crit: '14%',
-    title: 'Centuary Mattresses Sleepables Orthopedic Memory Foam Mattress',
+    title: 'PureSlumber Essential Orthopedic Support Series',
     status: 'HEALTHY VELOCITY',
   },
   {
     date: '22 Nov 2026, 9:48 am',
     ourR: '0 ★',
-    compR: '4.1 ★',
-    gap: '+4.1 ★',
-    revs: 2704,
+    compR: '4.2 ★',
+    gap: '+4.2 ★',
+    revs: 2124,
     fiveStar: '61%',
     crit: '14%',
-    title: 'Centuary Mattresses Sleepables Orthopedic Memory Foam Mattress',
+    title: 'PureSlumber Essential Orthopedic Support Series',
     status: 'HEALTHY VELOCITY',
   },
   {
@@ -134,10 +134,10 @@ const HISTORICAL_LOG_RECORDS = [
     ourR: '0 ★',
     compR: '4.1 ★',
     gap: '+4.1 ★',
-    revs: 2684,
+    revs: 2102,
     fiveStar: '61%',
     crit: '15%',
-    title: 'Centuary Mattresses Sleepables Orthopedic Memory Foam Mattress',
+    title: 'PureSlumber Essential Orthopedic Support Series',
     status: 'HEALTHY VELOCITY',
   },
   {
@@ -145,10 +145,10 @@ const HISTORICAL_LOG_RECORDS = [
     ourR: '0 ★',
     compR: '4.1 ★',
     gap: '+4.1 ★',
-    revs: 2677,
+    revs: 2091,
     fiveStar: '61%',
     crit: '15%',
-    title: 'Centuary Mattresses Sleepables Orthopedic Memory Foam Mattress',
+    title: 'PureSlumber Essential Orthopedic Support Series',
     status: 'HEALTHY VELOCITY',
   },
   {
@@ -156,10 +156,10 @@ const HISTORICAL_LOG_RECORDS = [
     ourR: '3.8 ★',
     compR: '4.1 ★',
     gap: '+0.3 ★',
-    revs: 2664,
+    revs: 2078,
     fiveStar: '61%',
     crit: '15%',
-    title: 'Centuary Mattresses Sleepables Orthopedic Memory Foam Mattress',
+    title: 'PureSlumber Essential Orthopedic Support Series',
     status: 'HEALTHY VELOCITY',
   },
 ];
@@ -197,6 +197,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
 
   // Customer Reviews Tab state
   const [skuReviews, setSkuReviews] = useState<any[]>([]);
+  const [skuThemes, setSkuThemes] = useState<any[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState<boolean>(false);
   const [reviewSentimentFilter, setReviewSentimentFilter] = useState<string>('ALL');
   const [reviewRatingFilter, setReviewRatingFilter] = useState<string>('ALL');
@@ -222,6 +223,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
       const res = await fetch(url.toString());
       const json = await res.json();
       setSkuReviews(json.data?.reviews || []);
+      setSkuThemes(json.data?.themes || []);
     } catch (e) {
       console.error(e);
     } finally {
@@ -254,9 +256,9 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
       setDbHistoryData(null);
       // Auto select first competitor for benchmark
       if (selectedProductId === 'bench-air-spxg-7275') {
-        setSelectedCompId('c1'); // Coirfit
+        setSelectedCompId('c1');
       } else {
-        setSelectedCompId('cr3'); // Centuary
+        setSelectedCompId('cr3');
       }
       return;
     }
@@ -295,7 +297,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
 
   // Distinct Models for Model dropdown
   const distinctModels = useMemo(() => {
-    const set = new Set<string>(['Ortho SpineX Grey', 'Dual Ortho Grey']);
+    const set = new Set<string>(['SampleBrand Pro', 'SampleBrand Core']);
     dbProducts.forEach((p) => {
       if (p.brand) set.add(p.brand);
     });
@@ -354,7 +356,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
 
   // Average competitor price
   const avgCompPrice = useMemo(() => {
-    if (selectedProductId === 'bench-air-spxg-7275') return 17642;
+    if (selectedProductId === 'bench-air-spxg-7275') return 9753;
     if (allCompetitors.length === 0) return null;
     const valid = allCompetitors.filter((c) => c.latestPrice && c.latestPrice > 0);
     if (valid.length === 0) return null;
@@ -646,11 +648,11 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
                 options: [
                   {
                     value: 'bench-air-spxg-7275',
-                    label: '[Ortho SpineX Grey] AIR-SPXG-7275 — ASIN: B0FF4R79R7... (8 Mapped Competitors)',
+                    label: '[SampleBrand Pro] DEMO-SKU-7275 — ASIN: B0DEMO7275 (8 Mapped Competitors)',
                   },
                   {
                     value: 'bench-air-duog-3675',
-                    label: '[Dual Ortho Grey] AIR-DUOG-3675 — ASIN: B0FF4RRGB3 (18 Mapped Competitors)',
+                    label: '[SampleBrand Core] DEMO-SKU-3675 — ASIN: B0DEMO3675 (18 Mapped Competitors)',
                   },
                 ],
               },
@@ -938,6 +940,59 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
               </div>
             </div>
           </div>
+
+          {/* Extended Captured Attributes (Live Workspace SKUs) */}
+          {!isBenchmarkProduct && dbHistoryData?.product?.latestSnapshot && (
+            (() => {
+              const snap = dbHistoryData.product.latestSnapshot;
+              const hasAnyExtended =
+                snap.sellerName ||
+                snap.sellerRating != null ||
+                snap.isPrime != null ||
+                snap.deliveryDetails ||
+                snap.warrantyDetails ||
+                snap.description;
+              if (!hasAnyExtended) return null;
+              return (
+                <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs text-xs space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    <div>
+                      <span className="text-slate-400">Seller: </span>
+                      <span className="font-semibold text-slate-800">{snap.sellerName || 'Unknown'}</span>
+                      {snap.sellerRating != null && (
+                        <span className="text-amber-600 ml-1">({snap.sellerRating}★)</span>
+                      )}
+                    </div>
+                    {snap.isPrime !== null && (
+                      <div>
+                        <Badge variant={snap.isPrime ? 'info' : 'neutral'} size="sm">
+                          {snap.isPrime ? 'Prime / F-Assured' : 'Standard Fulfillment'}
+                        </Badge>
+                      </div>
+                    )}
+                    {snap.deliveryDetails && (
+                      <div>
+                        <span className="text-slate-400">Delivery: </span>
+                        <span className="font-medium text-slate-700">{snap.deliveryDetails}</span>
+                      </div>
+                    )}
+                    {snap.warrantyDetails && (
+                      <div>
+                        <span className="text-slate-400">Warranty: </span>
+                        <span className="font-medium text-slate-700">{snap.warrantyDetails}</span>
+                      </div>
+                    )}
+                  </div>
+                  {snap.description && (
+                    <div className="text-[11px] text-slate-600 border-t border-slate-100 pt-2 line-clamp-2">
+                      <span className="font-semibold text-slate-700">Listing Summary: </span>
+                      {snap.description}
+                    </div>
+                  )}
+                </div>
+              );
+            })()
+          )}
 
           {/* 5. PRICE TRAJECTORY CHART (Image 1) */}
           <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-xs space-y-4">
@@ -1583,7 +1638,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
                     <th className="py-2.5 px-4">Snapshot Date</th>
                     <th className="py-2.5 px-4">Our Rating</th>
-                    <th className="py-2.5 px-4">Centuary Rating</th>
+                    <th className="py-2.5 px-4">Competitor Rating</th>
                     <th className="py-2.5 px-4">Rating Gap</th>
                     <th className="py-2.5 px-4">Verified Reviews</th>
                     <th className="py-2.5 px-4">5★ Sentiment %</th>
@@ -1719,6 +1774,30 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
             );
           })()}
 
+          {skuThemes.length > 0 && (
+            <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs space-y-2 text-xs">
+              <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                Review Themes &amp; Defect Signals
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {skuThemes.map((t: any) => (
+                  <span
+                    key={t.theme}
+                    className={`px-2.5 py-1 rounded border text-[11px] font-medium ${
+                      t.sentiment === 'NEGATIVE'
+                        ? 'bg-rose-50 border-rose-200 text-rose-800'
+                        : t.sentiment === 'POSITIVE'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-slate-50 border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {t.label} ({t.mentions} · {t.negativeSharePct}% neg)
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {reviewsLoading ? (
             <div className="bg-white p-12 text-center text-xs text-slate-400 rounded-lg border border-slate-200">
               Loading customer reviews…
@@ -1789,10 +1868,30 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
 
                       <p className="text-slate-700 leading-relaxed">{rev.content}</p>
 
+                      {Array.isArray(rev.reviewImages) && rev.reviewImages.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {rev.reviewImages.slice(0, 4).map((imgUrl: string, idx: number) => (
+                            <a
+                              key={idx}
+                              href={imgUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[11px] text-[#0052CC] underline bg-slate-50 border border-slate-200 px-2 py-0.5 rounded"
+                            >
+                              Customer Photo {idx + 1}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+
                       <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-100">
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                        <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
                           <CheckCircle2 className="w-3 h-3" />
-                          {rev.verifiedPurchase ? 'Verified Marketplace Purchase' : 'Marketplace Buyer'}
+                          <span>{rev.verifiedPurchase ? 'Verified Marketplace Purchase' : 'Marketplace Buyer'}</span>
+                          {rev.reviewerName && <span className="text-slate-500 font-normal">· {rev.reviewerName}</span>}
+                          {rev.helpfulVotes > 0 && (
+                            <span className="text-slate-500 font-normal">· {rev.helpfulVotes} helpful</span>
+                          )}
                         </span>
                         <span>
                           {rev.reviewDate
@@ -1855,7 +1954,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
               <input
                 type="text"
                 required
-                placeholder="e.g. Coirfit, Wakeup India, Centuary"
+                placeholder="e.g. ApexHome, CrestLiving, LoomCraft"
                 value={newCompBrand}
                 onChange={(e) => setNewCompBrand(e.target.value)}
                 className="w-full p-2 border border-slate-300 rounded focus:border-[#0052CC] focus:outline-none"
@@ -1870,7 +1969,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
             <input
               type="text"
               required
-              placeholder={newCompMarketplace === 'AMAZON_IN' ? 'e.g. B07QHLC243' : 'e.g. SMWFN56ZYYE0G1'}
+              placeholder={newCompMarketplace === 'AMAZON_IN' ? 'e.g. B0DEMO9001' : 'e.g. FSNDEMO900100001'}
               value={newCompIdentifier}
               onChange={(e) => setNewCompIdentifier(e.target.value.trim().toUpperCase())}
               className="w-full p-2 border border-slate-300 rounded font-mono uppercase focus:border-[#0052CC] focus:outline-none font-bold"

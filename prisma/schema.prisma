@@ -41,6 +41,7 @@ model Workspace {
   priceSnapshots  PriceSnapshot[]
   customerReviews CustomerReview[]
   subscriptions   Subscription[]
+  scrapeSchedules ScrapeSchedule[]
 }
 
 model User {
@@ -147,9 +148,15 @@ model PriceSnapshot {
   rating             Float     @default(0.0)
   reviewCount        Int       @default(0)
   availabilityStatus String    @db.VarChar(32) // "IN_STOCK", "OUT_OF_STOCK", "LIMITED_STOCK"
-  sellerName         String?   @db.VarChar(255)
-  buyboxStatus       String?   @db.VarChar(32) // "WON", "LOST", "UNKNOWN"
-  capturedAt         DateTime  @default(now())
+  sellerName           String?   @db.VarChar(255)
+  sellerRating         String?   @db.VarChar(128)
+  buyboxStatus         String?   @db.VarChar(32) // "WON", "LOST", "UNKNOWN"
+  deliveryDetails      String?   @db.VarChar(512)
+  isPrime              Boolean?
+  starDistributionJson String?   @db.Text
+  warrantyDetails      String?   @db.VarChar(512)
+  description          String?   @db.Text
+  capturedAt           DateTime  @default(now())
   providerId         String    @default("builtin") @db.VarChar(64)
   jobId              String?   @db.VarChar(128)
   outcome            String    @default("SUCCESS") @db.VarChar(32)
@@ -170,6 +177,9 @@ model CustomerReview {
   rating            Int       // 1 - 5
   title             String?   @db.VarChar(512)
   content           String    @db.Text
+  reviewerName      String?   @db.VarChar(255)
+  helpfulVotes      Int?
+  reviewImagesJson  String?   @db.Text
   verifiedPurchase  Boolean?  @default(true)
   reviewDate        DateTime?
   productAttributes String?   @db.Text
@@ -416,6 +426,8 @@ model Quote {
   amountTotalMinor        Int
   currency                String      @default("INR") @db.VarChar(3)
   priceListVersion        String      @default("v1.0") @db.VarChar(32)
+  includeReviews          Boolean     @default(false)
+  selectedAttributesJson  String?     @db.Text
   status                  String      @default("draft") @db.VarChar(32)
   expiresAt               DateTime
   createdAt               DateTime    @default(now())
@@ -441,6 +453,8 @@ model ScrapeJob {
   creditsEstimated     Int                @default(0)
   creditsSettled       Int                @default(0)
   creditsReleased      Int                @default(0)
+  includeReviews       Boolean            @default(false)
+  selectedAttributesJson String?          @db.Text
   startedAt            DateTime?
   completedAt          DateTime?
   createdAt            DateTime           @default(now())
@@ -524,4 +538,31 @@ model AuditLog {
   createdAt    DateTime   @default(now())
 
   workspace    Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model ScrapeSchedule {
+  id                     String    @id @default(uuid()) @db.Uuid
+  workspaceId            String    @db.Uuid
+  createdBy              String    @db.Uuid
+  name                   String    @db.VarChar(255)
+  frequency              String    @db.VarChar(32) // "6h" | "daily" | "weekly"
+  marketplace            String    @default("ALL") @db.VarChar(32) // "ALL" | "AMAZON_IN" | "FLIPKART"
+  targetMode             String    @default("competitors") @db.VarChar(32) // "own" | "competitors"
+  productIdsJson         String?   @db.Text
+  pincodesJson           String    @db.Text
+  includeReviews         Boolean   @default(false)
+  selectedAttributesJson String?   @db.Text
+  monthlyCreditCap       Int       @default(5000)
+  creditsSpentThisMonth  Int       @default(0)
+  status                 String    @default("active") @db.VarChar(32) // "active" | "paused" | "paused_insufficient_credits" | "paused_cap_reached"
+  nextRunAt              DateTime
+  lastRunAt              DateTime?
+  lastJobId              String?   @db.VarChar(128)
+  lastError              String?   @db.VarChar(512)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  workspace              Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, nextRunAt])
 }

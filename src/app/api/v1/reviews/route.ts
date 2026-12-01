@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { extractReviewThemes } from '@/lib/reviews/themes';
+
+function parseImagesJson(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,48 +22,66 @@ export async function GET(req: NextRequest) {
     const sentiment = searchParams.get('sentiment');
     const productId = searchParams.get('productId');
 
-    const where: any = { workspaceId: auth.workspace.id };
+    const baseWhere: any = { workspaceId: auth.workspace.id };
+    if (productId && productId !== 'ALL') {
+      baseWhere.productId = productId;
+    }
+
+    const where: any = { ...baseWhere };
     if (sentiment && sentiment !== 'ALL') {
       where.sentimentTag = sentiment.toUpperCase();
     }
-    if (productId && productId !== 'ALL') {
-      where.productId = productId;
-    }
 
-    const reviews = await prisma.customerReview.findMany({
-      where,
-      include: {
-        product: {
-          select: {
-            title: true,
-            identifier: true,
-            marketplace: true,
-            brand: true,
+    const [reviews, themeSourceReviews, stats, sentimentStats] = await Promise.all([
+      prisma.customerReview.findMany({
+        where,
+        include: {
+          product: {
+            select: {
+              title: true,
+              identifier: true,
+              marketplace: true,
+              brand: true,
+            },
           },
         },
-      },
-      orderBy: { reviewDate: 'desc' },
-      take: 50,
-    });
+        orderBy: { reviewDate: 'desc' },
+        take: 100,
+      }),
+      prisma.customerReview.findMany({
+        where: baseWhere,
+        select: {
+          rating: true,
+          title: true,
+          content: true,
+          sentimentTag: true,
+        },
+        orderBy: { reviewDate: 'desc' },
+        take: 200,
+      }),
+      prisma.customerReview.groupBy({
+        by: ['rating'],
+        where: baseWhere,
+        _count: true,
+      }),
+      prisma.customerReview.groupBy({
+        by: ['sentimentTag'],
+        where: baseWhere,
+        _count: true,
+      }),
+    ]);
 
-    // Rating breakdown summary
-    const stats = await prisma.customerReview.groupBy({
-      by: ['rating'],
-      where: { workspaceId: auth.workspace.id },
-      _count: true,
-    });
-
-    const sentimentStats = await prisma.customerReview.groupBy({
-      by: ['sentimentTag'],
-      where: { workspaceId: auth.workspace.id },
-      _count: true,
-    });
+    const themes = extractReviewThemes(themeSourceReviews);
 
     return NextResponse.json({
       data: {
-        reviews,
+        reviews: reviews.map((r) => ({
+          ...r,
+          reviewImages: parseImagesJson(r.reviewImagesJson),
+        })),
         ratingStats: stats,
         sentimentStats,
+        themes,
       },
       meta: { requestId: crypto.randomUUID() },
     });

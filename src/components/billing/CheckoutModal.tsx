@@ -219,7 +219,7 @@ export function CheckoutModal({
       description={
         paymentSuccess
           ? 'Your transaction has been cryptographically verified and posted to the ledger.'
-          : '100% transparent pricing. Unused credits never expire. Failed fetches are never billed.'
+          : '100% transparent pricing. Purchased credit packs never expire. Failed fetches are never billed.'
       }
       maxWidth="lg"
     >

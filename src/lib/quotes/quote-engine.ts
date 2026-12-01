@@ -48,8 +48,9 @@ export async function calculateScrapeQuote(params: {
   userId: string;
   targets: QuoteTargetInput[];
   includeReviews?: boolean;
+  selectedAttributes?: Record<string, boolean>;
 }): Promise<QuoteResult> {
-  const { workspaceId, userId, targets, includeReviews = false } = params;
+  const { workspaceId, userId, targets, includeReviews = false, selectedAttributes } = params;
 
   // 1. Fetch active price list and rate card
   const priceList = await prisma.priceList.findFirst({
@@ -61,7 +62,6 @@ export async function calculateScrapeQuote(params: {
   const rates = priceList?.rates ?? [];
   const amazonRate = rates.find((r) => r.marketplace === 'AMAZON_IN')?.creditsPerTarget ?? 5;
   const flipkartRate = rates.find((r) => r.marketplace === 'FLIPKART')?.creditsPerTarget ?? 1;
-  const reviewRate = rates.find((r) => r.requestType === 'REVIEW_FETCH')?.creditsPerTarget ?? 2;
 
   // 2. Fetch current wallet balance
   const wallet = await prisma.wallet.findUnique({
@@ -86,17 +86,15 @@ export async function calculateScrapeQuote(params: {
 
       const targetKey = `${marketplace}:${normalizedId}:${pin}`;
       if (!uniqueKeyMap.has(targetKey)) {
-        let baseCost = marketplace.includes('AMAZON') ? amazonRate : flipkartRate;
-        if (includeReviews) {
-          baseCost += reviewRate;
-        }
+        const baseCost = marketplace.includes('AMAZON') ? amazonRate : flipkartRate;
+        const creditsPerTarget = includeReviews ? baseCost * 2 : baseCost;
 
         uniqueKeyMap.set(targetKey, {
           productId: t.productId,
           marketplace,
           identifier: normalizedId,
           pincode: pin,
-          creditsPerTarget: baseCost,
+          creditsPerTarget,
         });
 
         if (marketplace.includes('AMAZON')) {
@@ -149,6 +147,8 @@ export async function calculateScrapeQuote(params: {
       amountTotalMinor: recommendedPack ? Math.round(recommendedPack.priceMinor * 1.18) : 0,
       currency: 'INR',
       priceListVersion: priceList?.version || 'v1.0',
+      includeReviews,
+      selectedAttributesJson: selectedAttributes ? JSON.stringify(selectedAttributes) : null,
       status: 'approved',
       expiresAt,
     },

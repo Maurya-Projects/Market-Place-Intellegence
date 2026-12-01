@@ -71,6 +71,7 @@ export const quoteTargetSchema = z.object({
 export const quoteScrapeBodySchema = z.object({
   targets: z.array(quoteTargetSchema).min(1),
   includeReviews: z.boolean().optional().default(false),
+  selectedAttributes: z.record(z.string(), z.boolean()).optional(),
 });
 
 export const quoteLineItemSchema = z.object({
@@ -147,7 +148,30 @@ export const pincodeCreateBodySchema = z.object({
 
 export const exportBodySchema = z.object({
   type: z.enum(['pricing_matrix', 'ledger', 'reviews', 'products']).optional().default('pricing_matrix'),
+  format: z.enum(['csv', 'xlsx']).optional().default('csv'),
 });
+
+export const scheduleCreateBodySchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  frequency: z.enum(['6h', 'daily', 'weekly']),
+  marketplace: z.enum(['ALL', 'AMAZON_IN', 'FLIPKART']).optional().default('ALL'),
+  targetMode: z.enum(['own', 'competitors']).optional().default('competitors'),
+  productIds: z.array(uuidSchema).optional(),
+  pincodes: z.array(z.string().trim().regex(/^\d{6}$/)).min(1),
+  includeReviews: z.boolean().optional().default(false),
+  selectedAttributes: z.record(z.string(), z.boolean()).optional(),
+  monthlyCreditCap: z.number().int().min(1).max(1000000).optional().default(5000),
+});
+
+export const schedulePatchBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(255).optional(),
+    frequency: z.enum(['6h', 'daily', 'weekly']).optional(),
+    status: z.enum(['active', 'paused']).optional(),
+    monthlyCreditCap: z.number().int().min(1).max(1000000).optional(),
+    includeReviews: z.boolean().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: 'At least one field is required' });
 
 export const adminCreditAdjustBodySchema = z.object({
   workspaceId: uuidSchema,

@@ -1,14 +1,109 @@
 import { NextRequest, NextResponse } from 'next/server';
+import Papa from 'papaparse';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { defaultScraperProvider } from '@/lib/scraper/adapter';
 import { hasPermission } from '@/lib/permissions';
+import { generateCsvString } from '@/lib/exports/csv';
+import { buildXlsxBuffer, parseXlsxRows } from '@/lib/exports/xlsx';
 import {
   parseJsonBody,
   ValidationError,
   validationErrorResponse,
   bulkImportBodySchema,
 } from '@/lib/validation';
+
+const SAMPLE_CATALOG_ROWS = [
+  {
+    marketplace: 'AMAZON_IN',
+    identifier: 'B0DEMO101A',
+    title: 'SampleAudio WaveBuds Wireless Earbuds',
+    brand: 'SampleAudio',
+    sku: 'SA-WB-101',
+    type: 'own',
+  },
+  {
+    marketplace: 'AMAZON_IN',
+    identifier: 'B0DEMO201B',
+    title: 'PeerBrand AirPods-Style Buds Pro',
+    brand: 'PeerBrand',
+    sku: 'PB-PRO-201',
+    type: 'competitor',
+  },
+  {
+    marketplace: 'FLIPKART',
+    identifier: 'FSNDEMO301A',
+    title: 'SampleAudio Pulse Smartwatch',
+    brand: 'SampleAudio',
+    sku: 'SA-WATCH-301',
+    type: 'own',
+  },
+  {
+    marketplace: 'FLIPKART',
+    identifier: 'FSNDEMO302B',
+    title: 'RivalFit Active Watch',
+    brand: 'RivalFit',
+    sku: 'RF-WATCH-302',
+    type: 'competitor',
+  },
+];
+
+const SAMPLE_MAPPING_ROWS = [
+  {
+    our_identifier: 'B0DEMO101A',
+    our_marketplace: 'AMAZON_IN',
+    our_brand: 'SampleAudio',
+    competitor_identifier: 'B0DEMO201B',
+    competitor_marketplace: 'AMAZON_IN',
+    competitor_brand: 'PeerBrand',
+  },
+  {
+    our_identifier: 'FSNDEMO301A',
+    our_marketplace: 'FLIPKART',
+    our_brand: 'SampleAudio',
+    competitor_identifier: 'FSNDEMO302B',
+    competitor_marketplace: 'FLIPKART',
+    competitor_brand: 'RivalFit',
+  },
+];
+
+function normalizeRowKeys(row: Record<string, any>): Record<string, any> {
+  const normalized: Record<string, any> = {};
+  for (const [k, v] of Object.entries(row)) {
+    const key = String(k).trim().toLowerCase().replace(/\s+/g, '_');
+    normalized[key] = v;
+  }
+  return normalized;
+}
+
+export async function GET(req: NextRequest) {
+  const auth = await getAuthContext(req);
+  if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
+
+  const template = req.nextUrl.searchParams.get('template') === 'mapping' ? 'mapping' : 'catalog';
+  const format = req.nextUrl.searchParams.get('format') === 'xlsx' ? 'xlsx' : 'csv';
+  const sampleRows = template === 'mapping' ? SAMPLE_MAPPING_ROWS : SAMPLE_CATALOG_ROWS;
+  const filename = `marketpulse-${template}-template.${format}`;
+
+  if (format === 'xlsx') {
+    const buffer = await buildXlsxBuffer(template === 'mapping' ? 'Mapping Template' : 'Catalog Template', sampleRows);
+    return new NextResponse(new Uint8Array(buffer), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+      },
+    });
+  }
+
+  return new NextResponse(generateCsvString(sampleRows), {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+    },
+  });
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,7 +119,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { rows } = await parseJsonBody(req, bulkImportBodySchema);
+    let rows: Array<Record<string, any>> = [];
+    const contentType = req.headers.get('content-type') || '';
+
+    if (contentType.includes('multipart/form-data')) {
+      const form = await req.formData();
+      const file = form.get('file');
+      if (!(file instanceof File)) {
+        return NextResponse.json({ error: { message: 'Upload a valid .csv or .xlsx file.' } }, { status: 400 });
+      }
+      const fileName = (file.name || '').toLowerCase();
+      const bytes = Buffer.from(await file.arrayBuffer());
+      if (fileName.endsWith('.xlsx')) {
+        rows = (await parseXlsxRows(bytes)).map(normalizeRowKeys);
+      } else {
+        const parsed = Papa.parse(bytes.toString('utf-8'), { header: true, skipEmptyLines: true });
+        rows = (Array.isArray(parsed.data) ? parsed.data : []).map((r: any) => normalizeRowKeys(r || {}));
+      }
+      if (rows.length === 0) {
+        return NextResponse.json({ error: { message: 'Uploaded file contained no data rows.' } }, { status: 400 });
+      }
+    } else {
+      const body = await parseJsonBody(req, bulkImportBodySchema);
+      rows = body.rows.map(normalizeRowKeys);
+    }
 
     const validRows: any[] = [];
     const invalidRows: any[] = [];

@@ -106,19 +106,19 @@ function PriceMatrixContent() {
     });
   }, [matrix, searchQuery, statusFilter]);
 
-  const handleExportCsv = async () => {
+  const handleExport = async (format: 'csv' | 'xlsx') => {
     setExporting(true);
     try {
       const res = await fetch('/api/v1/exports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'pricing_matrix' }),
+        body: JSON.stringify({ type: 'pricing_matrix', format }),
       });
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `marketpulse-price-matrix-${selectedPincode}.csv`;
+      a.download = `marketpulse-price-matrix-${selectedPincode}.${format}`;
       a.click();
     } catch (e) {
       console.error(e);
@@ -150,12 +150,20 @@ function PriceMatrixContent() {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={handleExportCsv}
+              onClick={() => handleExport('csv')}
               disabled={exporting}
               className="mp-btn-ghost border border-[var(--mp-border)] bg-white"
             >
               <Download className="w-3.5 h-3.5 text-slate-500" />
-              <span>{exporting ? 'Generating CSV...' : 'Export Matrix (CSV)'}</span>
+              <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
+            </button>
+            <button
+              onClick={() => handleExport('xlsx')}
+              disabled={exporting}
+              className="mp-btn-ghost border border-[var(--mp-border)] bg-white"
+            >
+              <Download className="w-3.5 h-3.5 text-slate-500" />
+              <span>Export XLSX</span>
             </button>
             <Link href="/dashboard/fetch" className="mp-btn-primary">
               <Play className="w-3.5 h-3.5" />

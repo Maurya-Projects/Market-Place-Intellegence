@@ -1,6 +1,6 @@
 import { prisma } from '../prisma';
 import { atomicSettleAndRelease } from '../billing/wallet';
-import { defaultScraperProvider, ScraperTarget } from './adapter';
+import { defaultScraperProvider, type ScraperTarget } from './adapter';
 import { runConcurrentBatch } from './scrapingbee-adapter';
 import { evaluateRulesForWorkspace } from '../actions/rules-engine';
 import { CreateScrapeJobSaga } from '../saga/create-scrape-job-saga';
@@ -49,6 +49,15 @@ export async function executeScrapeJobAsync(jobId: string) {
   let failureCount = 0;
   let totalCreditsSettled = 0;
 
+  let selectedAttributes: Record<string, boolean> | undefined;
+  if (job.selectedAttributesJson) {
+    try {
+      selectedAttributes = JSON.parse(job.selectedAttributesJson);
+    } catch {
+      selectedAttributes = undefined;
+    }
+  }
+
   // Process up to 50 scrape targets concurrently in parallel
   await runConcurrentBatch(job.items, 50, async (item) => {
     const startTime = Date.now();
@@ -65,15 +74,18 @@ export async function executeScrapeJobAsync(jobId: string) {
         pincode: item.pincode,
       };
 
-      // Call scraper provider
-      const scrapeResult = await defaultScraperProvider.fetchProduct(target, { includeReviews: true });
+      // Respect job's quoted review & attribute selection
+      const scrapeResult = await defaultScraperProvider.fetchProduct(target, {
+        includeReviews: job.includeReviews,
+        attributes: selectedAttributes,
+      });
       const durationMs = Date.now() - startTime;
 
       // 1. Log attempt
       await prisma.providerAttempt.create({
         data: {
           jobItemId: item.id,
-          provider: (defaultScraperProvider.providerId || 'builtin').slice(0, 64),
+          provider: (scrapeResult.providerId || defaultScraperProvider.providerId || 'scrapingbee').slice(0, 64),
           attemptNumber: 1,
           status: 'SUCCESS',
           httpStatus: 200,
@@ -82,7 +94,7 @@ export async function executeScrapeJobAsync(jobId: string) {
         },
       });
 
-      // 2. Persist price snapshot with safe column limits
+      // 2. Persist full price snapshot with safe column limits
       await prisma.priceSnapshot.create({
         data: {
           workspaceId: item.workspaceId,
@@ -97,15 +109,23 @@ export async function executeScrapeJobAsync(jobId: string) {
           reviewCount: scrapeResult.reviewCount,
           availabilityStatus: (scrapeResult.availabilityStatus || 'IN_STOCK').slice(0, 32),
           sellerName: scrapeResult.sellerName ? scrapeResult.sellerName.slice(0, 255) : null,
+          sellerRating: scrapeResult.sellerRating ? scrapeResult.sellerRating.slice(0, 128) : null,
           buyboxStatus: (scrapeResult.buyboxStatus || 'UNKNOWN').slice(0, 32),
+          deliveryDetails: scrapeResult.deliveryDetails ? scrapeResult.deliveryDetails.slice(0, 512) : null,
+          isPrime: typeof scrapeResult.isPrime === 'boolean' ? scrapeResult.isPrime : null,
+          starDistributionJson: scrapeResult.starDistribution
+            ? JSON.stringify(scrapeResult.starDistribution)
+            : null,
+          warrantyDetails: scrapeResult.warrantyDetails ? scrapeResult.warrantyDetails.slice(0, 512) : null,
+          description: scrapeResult.description ?? null,
           providerId: (scrapeResult.providerId || 'scrapingbee').slice(0, 64),
           jobId: job.id ? job.id.slice(0, 128) : null,
           capturedAt: scrapeResult.capturedAt,
         },
       });
 
-      // 3. Persist reviews if present and product is own product
-      if (scrapeResult.reviews && item.product.productType === 'own') {
+      // 3. Persist reviews when requested and returned by provider
+      if (job.includeReviews && scrapeResult.reviews && scrapeResult.reviews.length > 0 && item.product.productType === 'own') {
         for (const rev of scrapeResult.reviews) {
           await prisma.customerReview.upsert({
             where: {
@@ -119,6 +139,11 @@ export async function executeScrapeJobAsync(jobId: string) {
               rating: rev.rating,
               title: rev.title ? rev.title.slice(0, 512) : null,
               content: rev.content,
+              reviewerName: rev.author ? rev.author.slice(0, 255) : undefined,
+              helpfulVotes: typeof rev.helpfulVotes === 'number' ? Math.round(rev.helpfulVotes) : undefined,
+              reviewImagesJson: rev.images && rev.images.length > 0 ? JSON.stringify(rev.images) : undefined,
+              verifiedPurchase: typeof rev.verifiedPurchase === 'boolean' ? rev.verifiedPurchase : true,
+              reviewDate: rev.reviewDate ?? undefined,
               sentimentTag: rev.sentimentTag ? rev.sentimentTag.slice(0, 32) : null,
               scrapedAt: new Date(),
             },
@@ -130,9 +155,12 @@ export async function executeScrapeJobAsync(jobId: string) {
               rating: rev.rating,
               title: rev.title ? rev.title.slice(0, 512) : null,
               content: rev.content,
+              reviewerName: rev.author ? rev.author.slice(0, 255) : null,
+              helpfulVotes: typeof rev.helpfulVotes === 'number' ? Math.round(rev.helpfulVotes) : null,
+              reviewImagesJson: rev.images && rev.images.length > 0 ? JSON.stringify(rev.images) : null,
               sentimentTag: rev.sentimentTag ? rev.sentimentTag.slice(0, 32) : null,
-              verifiedPurchase: true,
-              reviewDate: new Date(),
+              verifiedPurchase: typeof rev.verifiedPurchase === 'boolean' ? rev.verifiedPurchase : true,
+              reviewDate: rev.reviewDate ?? new Date(),
             },
           });
         }

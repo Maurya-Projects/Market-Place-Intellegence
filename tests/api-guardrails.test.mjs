@@ -52,3 +52,16 @@ test('Fetch page header removes Live Connected and 50x hype', () => {
   const src = fs.readFileSync(path.join(root, 'src', 'app', 'dashboard', 'fetch', 'page.tsx'), 'utf8');
   assert.doesNotMatch(src, /Live Connected|50x\s*(Batch|Concurrency|Engine)/i);
 });
+
+test('Schedules routes enforce auth, workspace isolation, and run_scrapes permission', () => {
+  const listCreate = readApi(path.join('schedules', 'route.ts'));
+  const itemRoute = readApi(path.join('schedules', '[id]', 'route.ts'));
+  const runRoute = readApi(path.join('schedules', '[id]', 'run', 'route.ts'));
+  assert.match(listCreate, /getAuthContext/);
+  assert.match(listCreate, /hasPermission\([^,]+,\s*['"]run_scrapes['"]\)/);
+  assert.match(itemRoute, /workspaceId/);
+  assert.match(runRoute, /hasPermission\([^,]+,\s*['"]run_scrapes['"]\)/);
+
+  const appShell = fs.readFileSync(path.join(root, 'src', 'components', 'dashboard', 'AppShell.tsx'), 'utf8');
+  assert.match(appShell, /\/dashboard\/schedules/);
+});

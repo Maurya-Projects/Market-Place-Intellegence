@@ -1,8 +1,22 @@
 import Papa from 'papaparse';
 
+function sanitizeCsvValue(val: unknown): unknown {
+  if (typeof val !== 'string') return val;
+  if (/^[=@\t\r]/.test(val)) return `'${val}`;
+  if (/^[+-]/.test(val) && !/^[+-]\d+(?:\.\d+)?$/.test(val)) return `'${val}`;
+  return val;
+}
+
 export function generateCsvString(data: any[]): string {
   if (!data || data.length === 0) return '';
-  return Papa.unparse(data);
+  const sanitized = data.map((row) => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(row)) {
+      out[k] = sanitizeCsvValue(v);
+    }
+    return out;
+  });
+  return Papa.unparse(sanitized);
 }
 
 export function formatPriceMatrixForExport(items: any[]) {
@@ -18,6 +32,11 @@ export function formatPriceMatrixForExport(items: any[]) {
     'Discount (%)': item.discountPct ? `${item.discountPct}%` : 'N/A',
     'Availability': item.availabilityStatus || 'UNKNOWN',
     'Buy Box Status': item.buyboxStatus || 'N/A',
+    'Seller Name': item.sellerName || '',
+    'Seller Rating': item.sellerRating || 'N/A',
+    'Prime / F-Assured': item.isPrime === true ? 'Yes' : item.isPrime === false ? 'No' : 'N/A',
+    'Delivery Details': item.deliveryDetails || '',
+    'Warranty Details': item.warrantyDetails || '',
     'Rating': item.rating ? item.rating.toFixed(1) : 'N/A',
     'Reviews Count': item.reviewCount || 0,
     'Last Fetched': item.capturedAt ? new Date(item.capturedAt).toISOString() : 'Never',

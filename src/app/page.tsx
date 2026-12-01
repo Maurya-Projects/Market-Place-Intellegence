@@ -21,7 +21,7 @@ export default function LandingPage() {
   const [amazonCount, setAmazonCount] = useState<number>(20);
   const [flipkartCount, setFlipkartCount] = useState<number>(10);
   const [pincodeCount, setPincodeCount] = useState<number>(1);
-  const [frequency, setFrequency] = useState<'once' | 'weekly' | 'daily' | 'twice_daily'>('daily');
+  const [frequency, setFrequency] = useState<'once' | 'weekly' | 'daily' | '6h'>('daily');
   const [includeReviews, setIncludeReviews] = useState<boolean>(false);
 
   // Frequency multiplier (runs per month)
@@ -29,13 +29,13 @@ export default function LandingPage() {
     once: 1,
     weekly: 4,
     daily: 30,
-    twice_daily: 60,
+    '6h': 120,
   }[frequency];
 
   // Base credits per check: Amazon = 5cr, Flipkart = 1cr.
-  // If reviews enabled: 2x rate / +2 credits review fee.
-  const amazonUnitRate = includeReviews ? 7 : 5;
-  const flipkartUnitRate = includeReviews ? 3 : 1;
+  // If reviews enabled: true 2x rate (10 cr Amazon / 2 cr Flipkart).
+  const amazonUnitRate = includeReviews ? 10 : 5;
+  const flipkartUnitRate = includeReviews ? 2 : 1;
 
   const creditsPerRun = (amazonCount * amazonUnitRate + flipkartCount * flipkartUnitRate) * pincodeCount;
   const totalMonthlyCredits = creditsPerRun * frequencyRuns;
@@ -220,9 +220,9 @@ export default function LandingPage() {
               </div>
               <div className="p-2.5 bg-[var(--mp-brand-soft)] border border-[var(--mp-brand-soft-border)] rounded-[var(--mp-radius)] text-center text-[12px]">
                 <span className="text-[var(--mp-ink-muted)]">Per check · </span>
-                <span className="font-semibold text-[var(--mp-brand-hover)]">7 cr Amazon</span>
+                <span className="font-semibold text-[var(--mp-brand-hover)]">10 cr Amazon</span>
                 <span className="text-[var(--mp-ink-subtle)]"> / </span>
-                <span className="font-semibold text-[var(--mp-brand-hover)]">3 cr Flipkart</span>
+                <span className="font-semibold text-[var(--mp-brand-hover)]">2 cr Flipkart</span>
               </div>
             </div>
           </div>
@@ -300,7 +300,7 @@ export default function LandingPage() {
             <div className="space-y-4 text-[13px]">
               <div>
                 <div className="flex justify-between font-medium text-[var(--mp-ink)] mb-1.5">
-                  <span>Amazon ({includeReviews ? '7' : '5'} cr/item)</span>
+                  <span>Amazon ({includeReviews ? '10' : '5'} cr/item)</span>
                   <span className="text-[var(--mp-brand)] font-semibold tabular-nums">{amazonCount} ASINs</span>
                 </div>
                 <input
@@ -316,7 +316,7 @@ export default function LandingPage() {
 
               <div>
                 <div className="flex justify-between font-medium text-[var(--mp-ink)] mb-1.5">
-                  <span>Flipkart ({includeReviews ? '3' : '1'} cr/item)</span>
+                  <span>Flipkart ({includeReviews ? '2' : '1'} cr/item)</span>
                   <span className="text-[var(--mp-brand)] font-semibold tabular-nums">{flipkartCount} FSNs</span>
                 </div>
                 <input
@@ -354,7 +354,7 @@ export default function LandingPage() {
                       { id: 'once' as const, label: 'One-time', hint: '1 run' },
                       { id: 'weekly' as const, label: 'Weekly', hint: '4 / mo' },
                       { id: 'daily' as const, label: 'Daily', hint: '30 / mo' },
-                      { id: 'twice_daily' as const, label: 'Every 12h', hint: '60 / mo' },
+                      { id: '6h' as const, label: 'Every 6h', hint: '120 / mo' },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -395,7 +395,7 @@ export default function LandingPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--mp-ink-muted)] mt-0.5">
-                    Verified reviews + sentiment (+2 credits per item).
+                    Verified reviews + sentiment (2× credits per item).
                   </p>
                 </div>
               </label>
@@ -445,7 +445,7 @@ export default function LandingPage() {
             Prepaid credit packs
           </h2>
           <p className="text-[13px] text-[var(--mp-ink-muted)]">
-            No subscription lock-in. Credits never expire.
+            No subscription lock-in. Purchased credit packs never expire.
           </p>
         </div>
 

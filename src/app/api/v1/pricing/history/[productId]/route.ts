@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { extractReviewThemes } from '@/lib/reviews/themes';
+
+function safeParseJson<T>(raw: string | null | undefined): T | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(
   req: NextRequest,
@@ -93,9 +103,12 @@ export async function GET(
 
     const latestOwn = product.snapshots[product.snapshots.length - 1];
 
-    // Calculate Star Distribution from reviews if available, or fallback to sensible baseline
-    let starCounts = { 1: 5, 2: 3, 3: 8, 4: 25, 5: 59 };
-    if (customerReviews.length > 0) {
+    // Prefer live scraped star distribution if present, else compute from ingested reviews (never fabricate)
+    let starCounts: Record<number, number> | null = latestOwn
+      ? safeParseJson<Record<number, number>>(latestOwn.starDistributionJson)
+      : null;
+
+    if (!starCounts && customerReviews.length > 0) {
       const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
       customerReviews.forEach((r) => {
         const s = Math.min(5, Math.max(1, Math.round(r.rating)));
@@ -110,6 +123,8 @@ export async function GET(
         5: Math.round((counts[5] / total) * 100),
       };
     }
+
+    const themes = extractReviewThemes(customerReviews);
 
     return NextResponse.json({
       data: {
@@ -131,7 +146,12 @@ export async function GET(
                 reviewCount: latestOwn.reviewCount,
                 availability: latestOwn.availabilityStatus,
                 sellerName: latestOwn.sellerName,
+                sellerRating: latestOwn.sellerRating ?? null,
                 buyboxStatus: latestOwn.buyboxStatus,
+                isPrime: latestOwn.isPrime ?? null,
+                deliveryDetails: latestOwn.deliveryDetails ?? null,
+                warrantyDetails: latestOwn.warrantyDetails ?? null,
+                description: latestOwn.description ?? null,
                 capturedAt: latestOwn.capturedAt,
               }
             : null,
@@ -143,11 +163,15 @@ export async function GET(
           rating: r.rating,
           title: r.title,
           content: r.content,
+          reviewerName: r.reviewerName ?? null,
+          helpfulVotes: r.helpfulVotes ?? 0,
+          reviewImages: safeParseJson<string[]>(r.reviewImagesJson) ?? [],
           verifiedPurchase: r.verifiedPurchase,
           reviewDate: r.reviewDate,
           sentimentTag: r.sentimentTag,
         })),
         starDistribution: starCounts,
+        themes,
       },
       meta: { requestId: crypto.randomUUID() },
     });

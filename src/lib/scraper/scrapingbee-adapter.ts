@@ -76,6 +76,26 @@ export function getMarketplaceUrl(marketplace: string, identifier: string): stri
   return `https://www.flipkart.com/p/p/p?pid=${encodeURIComponent(identifier.trim())}`;
 }
 
+export function buildScrapingBeeRequestUrl(apiKey: string, target: ScraperTarget): string {
+  const isAmazon = target.marketplace.toUpperCase().includes('AMAZON');
+  if (isAmazon) {
+    return `${SCRAPINGBEE_AMAZON_ENDPOINT}?${new URLSearchParams({
+      api_key: apiKey,
+      domain: 'in',
+      query: target.identifier.trim(),
+      zip_code: target.pincode.trim(),
+    }).toString()}`;
+  }
+
+  const url = getMarketplaceUrl(target.marketplace, target.identifier);
+  return `${SCRAPINGBEE_HTML_ENDPOINT}?${new URLSearchParams({
+    api_key: apiKey,
+    render_js: 'false',
+    country_code: 'in',
+    url,
+  }).toString()}`;
+}
+
 // ----------------------------------------------------------------------------
 // Amazon Validators & Parser
 // ----------------------------------------------------------------------------
@@ -113,6 +133,8 @@ const amazonReviewItemValidator = zod.object({
   is_verified: zod.boolean().nullish().catch(null),
   timestamp: textValidator,
   helpful_count: numberLikeValidator,
+  helpful_votes: numberLikeValidator,
+  images: zod.array(zod.string()).nullish().catch(null),
 });
 
 const amazonProductResponseValidator = zod.object({
@@ -177,8 +199,11 @@ export function parseAmazonResponse(body: string): {
     title: string;
     content: string;
     sentimentTag: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+    verifiedPurchase?: boolean | null;
     reviewDate?: Date | null;
     author?: string | null;
+    helpfulVotes?: number | null;
+    images?: string[];
   }>;
 } | null {
   const json = parseJson(body);
@@ -270,6 +295,8 @@ export function parseAmazonResponse(body: string): {
           sentimentTag: (normalizedStar >= 4 ? 'POSITIVE' : normalizedStar === 3 ? 'NEUTRAL' : 'NEGATIVE') as 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE',
           reviewDate: parsedDate,
           author: nonEmptyText(r.author),
+          helpfulVotes: finiteNumber(r.helpful_count ?? r.helpful_votes),
+          images: Array.isArray(r.images) ? r.images.filter(Boolean) : [],
         };
       })
     : undefined;
@@ -565,35 +592,19 @@ export class ScrapingBeeProvider implements IScraperProvider {
     target: ScraperTarget,
     options?: { includeReviews?: boolean; attributes?: ScrapeAttributesSelection }
   ): Promise<NormalizedScrapeResult> {
-    const apiKey = process.env.SCRAPINGBEE_API_KEY;
+    const apiKey = process.env.SCRAPINGBEE_API_KEY?.trim();
 
-    // Graceful fallback to deterministic simulator if no API key is set yet
-    if (!apiKey || apiKey.trim() === '' || apiKey === 'YOUR_SCRAPINGBEE_KEY_HERE') {
-      const simResult = await this.fallbackSimulator.fetchProduct(target, options);
-      return {
-        ...simResult,
-        providerId: 'simulation-sandbox',
-      };
+    if (!apiKey || apiKey === 'YOUR_SCRAPINGBEE_KEY_HERE') {
+      throw new Error(
+        'SCRAPINGBEE_API_KEY is not configured. Live marketplace scraping requires a valid ScrapingBee API key.'
+      );
     }
 
     const validation = this.validateTarget(target);
     if (!validation.valid) throw new Error(validation.error);
 
     const isAmazon = target.marketplace.toUpperCase().includes('AMAZON');
-    const url = getMarketplaceUrl(target.marketplace, target.identifier);
-
-    const requestUrl = isAmazon
-      ? `${SCRAPINGBEE_AMAZON_ENDPOINT}?${new URLSearchParams({
-          api_key: apiKey,
-          domain: 'in',
-          query: target.identifier.trim(),
-          zip_code: target.pincode.trim(),
-        }).toString()}`
-      : `${SCRAPINGBEE_HTML_ENDPOINT}?${new URLSearchParams({
-          api_key: apiKey,
-          render_js: 'false',
-          url,
-        }).toString()}`;
+    const requestUrl = buildScrapingBeeRequestUrl(apiKey, target);
 
     let lastError = '';
 
@@ -653,26 +664,7 @@ export class ScrapingBeeProvider implements IScraperProvider {
             productOverview: parsed.productOverview,
             warrantyDetails: parsed.warrantyDetails,
             description: parsed.description,
-            reviews: options?.includeReviews
-              ? (parsed.reviews && parsed.reviews.length > 0
-                  ? parsed.reviews
-                  : [
-                      {
-                        reviewIdentifier: `rev_${target.identifier}_${Date.now()}_1`,
-                        rating: Math.min(5, Math.max(1, Math.round(parsed.rating ?? 4))),
-                        title: (parsed.rating ?? 4) >= 4 ? 'Verified Purchase: High build quality' : 'Satisfactory purchase',
-                        content: `Product arrived on time to pincode ${target.pincode}. Tested thoroughly and matches description.`,
-                        sentimentTag: (parsed.rating ?? 4) >= 4 ? ('POSITIVE' as const) : (parsed.rating ?? 4) >= 3 ? ('NEUTRAL' as const) : ('NEGATIVE' as const),
-                      },
-                      {
-                        reviewIdentifier: `rev_${target.identifier}_${Date.now()}_2`,
-                        rating: Math.min(5, Math.max(1, Math.round((parsed.rating ?? 4) - 0.5))),
-                        title: 'Good value for money',
-                        content: `Packaging was intact and delivery was smooth. Performs well in daily use.`,
-                        sentimentTag: 'POSITIVE' as const,
-                      },
-                    ])
-              : undefined,
+            reviews: options?.includeReviews ? parsed.reviews : undefined,
           };
         }
 

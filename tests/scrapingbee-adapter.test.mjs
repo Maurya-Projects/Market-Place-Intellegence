@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAmazonResponse, parseFlipkartHtml, runConcurrentBatch } from '../src/lib/scraper/scrapingbee-adapter.ts';
+import {
+  parseAmazonResponse,
+  parseFlipkartHtml,
+  runConcurrentBatch,
+  ScrapingBeeProvider,
+  buildScrapingBeeRequestUrl,
+} from '../src/lib/scraper/scrapingbee-adapter.ts';
 
 test('ScrapingBee Amazon parser parses structured JSON response correctly', () => {
   const mockAmazonJson = JSON.stringify({
@@ -145,4 +151,54 @@ test('ScrapingBee Amazon parser parses customer reviews, warranty, and descripti
   assert.equal(parsed.reviews[0].sentimentTag, 'POSITIVE');
   assert.equal(parsed.reviews[1].rating, 3);
   assert.equal(parsed.reviews[1].sentimentTag, 'NEUTRAL');
+});
+
+test('ScrapingBeeProvider throws explicit error when SCRAPINGBEE_API_KEY is missing (no simulator fallback)', async () => {
+  const prevKey = process.env.SCRAPINGBEE_API_KEY;
+  try {
+    process.env.SCRAPINGBEE_API_KEY = '';
+    const provider = new ScrapingBeeProvider();
+    await assert.rejects(
+      () => provider.fetchProduct({ marketplace: 'AMAZON_IN', identifier: 'B0DEMO1001', pincode: '560001' }),
+      /SCRAPINGBEE_API_KEY is not configured/i
+    );
+  } finally {
+    if (prevKey !== undefined) process.env.SCRAPINGBEE_API_KEY = prevKey;
+    else delete process.env.SCRAPINGBEE_API_KEY;
+  }
+});
+
+test('ScrapingBee Flipkart request URL includes country_code=in', () => {
+  const url = buildScrapingBeeRequestUrl(
+    'test_key',
+    { marketplace: 'FLIPKART', identifier: 'FSNDEMO123456789', pincode: '560001' }
+  );
+  assert.match(url, /country_code=in/);
+  assert.match(url, /flipkart\.com/);
+});
+
+test('parseAmazonResponse preserves author, helpfulVotes, review images, and does not fabricate missing reviews', () => {
+  const withReviews = parseAmazonResponse(
+    JSON.stringify({
+      title: 'Demo Item',
+      price: 1299,
+      reviews: [
+        {
+          id: 'R_REAL_1',
+          author: 'Sample Buyer',
+          rating: 5,
+          title: 'Great build',
+          content: 'Works as described.',
+          helpful_count: 14,
+          images: ['https://example.com/rev1.jpg'],
+        },
+      ],
+    })
+  );
+  assert.equal(withReviews?.reviews?.[0]?.author, 'Sample Buyer');
+  assert.equal(withReviews?.reviews?.[0]?.helpfulVotes, 14);
+  assert.deepEqual(withReviews?.reviews?.[0]?.images, ['https://example.com/rev1.jpg']);
+
+  const withoutReviews = parseAmazonResponse(JSON.stringify({ title: 'Demo Item', price: 1299, reviews: [] }));
+  assert.equal(withoutReviews?.reviews, undefined);
 });

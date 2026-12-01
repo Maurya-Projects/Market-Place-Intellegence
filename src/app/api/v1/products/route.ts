@@ -177,9 +177,10 @@ export async function POST(req: NextRequest) {
     let initialSnapshotData: any = null;
     let creditsBilled = 0;
 
-    // If autoFetch is enabled, debit credits atomically and fetch live intelligence
+    // If autoFetch is enabled, debit credits atomically and fetch live intelligence (2x when reviews included)
     if (autoFetch) {
-      const creditCost = (marketplace === 'AMAZON_IN' ? 5 : 1) + (includeReviews ? 2 : 0);
+      const baseCost = marketplace === 'AMAZON_IN' ? 5 : 1;
+      const creditCost = includeReviews ? baseCost * 2 : baseCost;
       try {
         await atomicDebitCredits({
           workspaceId: auth.workspace.id,
@@ -278,7 +279,15 @@ export async function POST(req: NextRequest) {
             reviewCount: initialSnapshotData.reviewCount || 0,
             availabilityStatus: (initialSnapshotData.availabilityStatus || 'IN_STOCK').slice(0, 32),
             sellerName: initialSnapshotData.sellerName ? initialSnapshotData.sellerName.slice(0, 255) : null,
+            sellerRating: initialSnapshotData.sellerRating ? initialSnapshotData.sellerRating.slice(0, 128) : null,
             buyboxStatus: (initialSnapshotData.buyboxStatus || 'UNKNOWN').slice(0, 32),
+            deliveryDetails: initialSnapshotData.deliveryDetails ? initialSnapshotData.deliveryDetails.slice(0, 512) : null,
+            isPrime: typeof initialSnapshotData.isPrime === 'boolean' ? initialSnapshotData.isPrime : null,
+            starDistributionJson: initialSnapshotData.starDistribution
+              ? JSON.stringify(initialSnapshotData.starDistribution)
+              : null,
+            warrantyDetails: initialSnapshotData.warrantyDetails ? initialSnapshotData.warrantyDetails.slice(0, 512) : null,
+            description: initialSnapshotData.description ?? null,
             providerId: (initialSnapshotData.providerId || 'scrapingbee').slice(0, 64),
             jobId: 'initial_create',
             capturedAt: new Date(),
@@ -304,6 +313,9 @@ export async function POST(req: NextRequest) {
                 rating: rev.rating ?? 5,
                 title: rev.title ? String(rev.title).slice(0, 512) : null,
                 content: String(rev.content || ''),
+                reviewerName: rev.author ? String(rev.author).slice(0, 255) : undefined,
+                helpfulVotes: typeof rev.helpfulVotes === 'number' ? Math.round(rev.helpfulVotes) : undefined,
+                reviewImagesJson: rev.images && rev.images.length > 0 ? JSON.stringify(rev.images) : undefined,
                 verifiedPurchase: rev.verifiedPurchase ?? true,
                 sentimentTag: rev.sentimentTag ? String(rev.sentimentTag).slice(0, 32) : 'NEUTRAL',
                 reviewDate: rev.reviewDate ?? new Date(),
@@ -317,6 +329,9 @@ export async function POST(req: NextRequest) {
                 rating: rev.rating ?? 5,
                 title: rev.title ? String(rev.title).slice(0, 512) : null,
                 content: String(rev.content || ''),
+                reviewerName: rev.author ? String(rev.author).slice(0, 255) : null,
+                helpfulVotes: typeof rev.helpfulVotes === 'number' ? Math.round(rev.helpfulVotes) : null,
+                reviewImagesJson: rev.images && rev.images.length > 0 ? JSON.stringify(rev.images) : null,
                 verifiedPurchase: rev.verifiedPurchase ?? true,
                 sentimentTag: rev.sentimentTag ? String(rev.sentimentTag).slice(0, 32) : 'NEUTRAL',
                 reviewDate: rev.reviewDate ?? new Date(),

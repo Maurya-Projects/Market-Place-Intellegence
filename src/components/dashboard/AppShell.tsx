@@ -28,6 +28,7 @@ import {
   Building2,
   Check,
   AlertTriangle,
+  Calendar,
 } from '@/components/ui/icons';
 import { CheckoutModal } from '../billing/CheckoutModal';
 import { BrandLogo } from '@/components/brand/BrandLogo';
@@ -163,6 +164,7 @@ export function AppShell({ children }: AppShellProps) {
       items: [
         { label: 'Catalog', href: '/dashboard/products', icon: Package },
         { label: 'Fetch Data', href: '/dashboard/fetch', icon: Zap },
+        { label: 'Schedules', href: '/dashboard/schedules', icon: Calendar },
         { label: 'Jobs', href: '/dashboard/jobs', icon: Clock },
       ],
     },
@@ -405,7 +407,7 @@ export function AppShell({ children }: AppShellProps) {
               required
               value={newWsName}
               onChange={(e) => setNewWsName(e.target.value)}
-              placeholder="e.g. Sleepwell D2C Operations"
+              placeholder="e.g. NorthStar Retail India"
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0052CC]"
             />
           </div>
@@ -451,7 +453,7 @@ export function AppShell({ children }: AppShellProps) {
               required
               value={createWsName}
               onChange={(e) => setCreateWsName(e.target.value)}
-              placeholder="e.g. Centuary Mattresses E-Commerce"
+              placeholder="e.g. Horizon D2C Brands"
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0052CC]"
             />
           </div>

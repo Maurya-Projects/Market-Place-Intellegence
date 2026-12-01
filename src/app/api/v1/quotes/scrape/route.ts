@@ -13,13 +13,14 @@ export async function POST(req: NextRequest) {
     const auth = await getAuthContext(req);
     if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
 
-    const { targets, includeReviews } = await parseJsonBody(req, quoteScrapeBodySchema);
+    const { targets, includeReviews, selectedAttributes } = await parseJsonBody(req, quoteScrapeBodySchema);
 
     const quote = await calculateScrapeQuote({
       workspaceId: auth.workspace.id,
       userId: auth.user.id,
       targets,
       includeReviews,
+      selectedAttributes,
     });
 
     return NextResponse.json({

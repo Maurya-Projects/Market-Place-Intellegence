@@ -215,6 +215,7 @@ export default function FetchPage() {
               pincodes: t.pincodes,
             })),
             includeReviews,
+            selectedAttributes,
           }),
         });
 
@@ -230,7 +231,7 @@ export default function FetchPage() {
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [effectiveTargets, selectedPincodes, includeReviews]);
+  }, [effectiveTargets, selectedPincodes, includeReviews, selectedAttributes]);
 
   // Handle Preset Changes
   const applyPreset = (preset: 'essential' | 'full' | 'custom') => {
@@ -759,9 +760,11 @@ export default function FetchPage() {
             {/* 4. Optional Reviews Ingestion */}
             <div className="bg-white rounded-lg border border-slate-200 shadow-xs p-4 flex items-center justify-between text-xs">
               <div>
-                <span className="font-bold text-slate-900 block">Collect Real Customer Reviews (+2 cr/target)</span>
+                <span className="font-bold text-slate-900 block">
+                  Collect Real Customer Reviews (2× credits: 10 cr Amazon / 2 cr Flipkart per target)
+                </span>
                 <span className="text-[11px] text-slate-500">
-                  Ingests latest reviews, reviewer comments, and auto-detects sentiment tags.
+                  Ingests verified reviews, reviewer names, helpfulness votes, and auto-detects sentiment tags.
                 </span>
               </div>
               <input
@@ -799,12 +802,12 @@ export default function FetchPage() {
                     </span>
                   </div>
                   <div className="flex justify-between text-slate-500 text-[11px] pl-2">
-                    <span>Amazon ({quote.marketplaceBreakdown.amazonCount} @ 5 cr)</span>
-                    <span>{quote.marketplaceBreakdown.amazonCount * 5} cr</span>
+                    <span>Amazon ({quote.marketplaceBreakdown.amazonCount} @ {includeReviews ? 10 : 5} cr)</span>
+                    <span>{quote.marketplaceBreakdown.amazonCount * (includeReviews ? 10 : 5)} cr</span>
                   </div>
                   <div className="flex justify-between text-slate-500 text-[11px] pl-2">
-                    <span>Flipkart ({quote.marketplaceBreakdown.flipkartCount} @ 1 cr)</span>
-                    <span>{quote.marketplaceBreakdown.flipkartCount * 1} cr</span>
+                    <span>Flipkart ({quote.marketplaceBreakdown.flipkartCount} @ {includeReviews ? 2 : 1} cr)</span>
+                    <span>{quote.marketplaceBreakdown.flipkartCount * (includeReviews ? 2 : 1)} cr</span>
                   </div>
                   <div className="flex justify-between text-slate-600">
                     <span>Pincodes Multiplier</span>

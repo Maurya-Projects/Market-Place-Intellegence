@@ -38,10 +38,11 @@ export async function checkAndExpireCredits(workspaceId: string) {
       return { expired: 0, availableCredits: wallet?.availableCredits ?? 0 };
     }
 
-    // 1. Sum of all positive credit grants created BEFORE the 30-day cutoff
+    // 1. Only promotional and subscription credits expire after 30 days; purchased credit packs NEVER expire.
     const oldGrantsAgg = await tx.creditLedger.aggregate({
       where: {
         workspaceId,
+        entryType: { in: ['promotional_grant', 'subscription_grant'] },
         amount: { gt: 0 },
         createdAt: { lt: cutoffDate },
       },
@@ -190,6 +191,7 @@ export async function getWalletSummary(workspaceId: string): Promise<WalletSumma
   const expiringSoonGrants = await prisma.creditLedger.aggregate({
     where: {
       workspaceId,
+      entryType: { in: ['promotional_grant', 'subscription_grant'] },
       amount: { gt: 0 },
       createdAt: { gte: thirtyDaysCutoff, lt: fiveDaysFromExpiry },
     },

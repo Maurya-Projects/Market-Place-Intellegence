@@ -8,12 +8,13 @@ import { Star, Download, CheckCircle, MessageSquare } from '@/components/ui/icon
 
 export default function ReviewsPage() {
   const [reviews, setReviews] = useState<any[]>([]);
+  const [themes, setThemes] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [sentimentFilter, setSentimentFilter] = useState<string>('ALL');
   const [productFilter, setProductFilter] = useState<string>('ALL');
   const [ratingFilter, setRatingFilter] = useState<string>('ALL');
-  const [exporting, setExporting] = useState<boolean>(false);
+  const [exportingFormat, setExportingFormat] = useState<'csv' | 'xlsx' | null>(null);
 
   useEffect(() => {
     fetch('/api/v1/products?status=active')
@@ -32,6 +33,7 @@ export default function ReviewsPage() {
       const res = await fetch(url.toString());
       const json = await res.json();
       setReviews(json.data?.reviews || []);
+      setThemes(json.data?.themes || []);
     } catch (e) {
       console.error(e);
     } finally {
@@ -43,25 +45,25 @@ export default function ReviewsPage() {
     loadReviews();
   }, [loadReviews]);
 
-  const handleExport = async () => {
-    setExporting(true);
+  const handleExport = async (format: 'csv' | 'xlsx') => {
+    setExportingFormat(format);
     try {
       const res = await fetch('/api/v1/exports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'reviews' }),
+        body: JSON.stringify({ type: 'reviews', format }),
       });
       if (!res.ok) throw new Error('Export failed');
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `marketpulse-reviews-${new Date().toISOString().split('T')[0]}.csv`;
+      a.download = `marketpulse-reviews-${new Date().toISOString().split('T')[0]}.${format}`;
       a.click();
     } catch (e) {
       console.error(e);
     } finally {
-      setExporting(false);
+      setExportingFormat(null);
     }
   };
 
@@ -128,12 +130,21 @@ export default function ReviewsPage() {
 
             <button
               type="button"
-              onClick={handleExport}
-              disabled={exporting || visibleReviews.length === 0}
+              onClick={() => handleExport('csv')}
+              disabled={exportingFormat !== null || visibleReviews.length === 0}
               className="mp-btn-ghost border border-[var(--mp-border)] bg-white disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{exporting ? 'Exporting…' : 'Export CSV'}</span>
+              <span>{exportingFormat === 'csv' ? 'Exporting…' : 'Export CSV'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExport('xlsx')}
+              disabled={exportingFormat !== null || visibleReviews.length === 0}
+              className="mp-btn-ghost border border-[var(--mp-border)] bg-white disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{exportingFormat === 'xlsx' ? 'Exporting…' : 'Export XLSX'}</span>
             </button>
           </div>
         </div>
@@ -172,6 +183,39 @@ export default function ReviewsPage() {
             <div className="text-[11px] text-[var(--mp-ink-muted)] mt-1">1★–2★ defect &amp; return signals</div>
           </div>
         </div>
+
+        {/* Review Themes & Defect Signals */}
+        {themes.length > 0 && (
+          <div className="mp-surface p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="text-[11px] font-semibold text-[var(--mp-ink-subtle)] uppercase tracking-wider">
+                Extracted Customer Themes &amp; Defect Signals
+              </div>
+              <span className="text-[11px] text-[var(--mp-ink-muted)]">
+                Clustered from {reviews.length} ingested reviews
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {themes.map((t: any) => (
+                <div
+                  key={t.theme}
+                  className={`px-2.5 py-1.5 rounded-md border text-xs flex items-center gap-2 ${
+                    t.sentiment === 'NEGATIVE'
+                      ? 'bg-rose-50 border-rose-200 text-rose-800'
+                      : t.sentiment === 'POSITIVE'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-slate-50 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <span className="font-semibold">{t.label}</span>
+                  <span className="text-[11px] opacity-80">
+                    {t.mentions} mentions · {t.negativeSharePct}% negative
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Reviews List */}
         <div className="space-y-3">
@@ -234,10 +278,30 @@ export default function ReviewsPage() {
 
                 <p className="text-[var(--mp-ink)] leading-relaxed text-xs">{rev.content}</p>
 
+                {Array.isArray(rev.reviewImages) && rev.reviewImages.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {rev.reviewImages.slice(0, 4).map((imgUrl: string, idx: number) => (
+                      <a
+                        key={idx}
+                        href={imgUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] text-[#0052CC] underline bg-slate-50 border border-slate-200 px-2 py-0.5 rounded"
+                      >
+                        Photo {idx + 1}
+                      </a>
+                    ))}
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between text-[11px] text-[var(--mp-ink-subtle)] pt-1">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle className="w-3 h-3 text-emerald-600" />
-                    <span>{rev.verifiedPurchase ? 'Verified Marketplace Purchase' : 'Marketplace Buyer'}</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1">
+                      <CheckCircle className="w-3 h-3 text-emerald-600" />
+                      <span>{rev.verifiedPurchase ? 'Verified Marketplace Purchase' : 'Marketplace Buyer'}</span>
+                    </span>
+                    {rev.reviewerName && <span>· {rev.reviewerName}</span>}
+                    {rev.helpfulVotes > 0 && <span>· {rev.helpfulVotes} helpful</span>}
                   </div>
                   <div>
                     {rev.reviewDate

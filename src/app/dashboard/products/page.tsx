@@ -66,8 +66,7 @@ export default function ProductsPage() {
   });
 
   const baseCredits = marketplace === 'AMAZON_IN' ? 5 : 1;
-  const reviewCredits = selectedAttributes.reviews ? 2 : 0;
-  const totalEstimatedCredits = baseCredits + reviewCredits;
+  const totalEstimatedCredits = selectedAttributes.reviews ? baseCredits * 2 : baseCredits;
 
   const handleSelectAllAttributes = () => {
     setSelectedAttributes({
@@ -196,6 +195,26 @@ export default function ProductsPage() {
     if (!csvFile) return;
     setImporting(true);
 
+    if (csvFile.name.toLowerCase().endsWith('.xlsx')) {
+      try {
+        const formData = new FormData();
+        formData.append('file', csvFile);
+        const res = await fetch('/api/v1/products/bulk-import', {
+          method: 'POST',
+          body: formData,
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error?.message || 'Excel bulk import failed');
+        setImportResults(json.data);
+        loadProducts();
+      } catch (err: any) {
+        alert(err.message);
+      } finally {
+        setImporting(false);
+      }
+      return;
+    }
+
     Papa.parse(csvFile, {
       header: true,
       skipEmptyLines: true,
@@ -221,35 +240,8 @@ export default function ProductsPage() {
     });
   };
 
-  const downloadSampleCsv = () => {
-    const csvContent =
-      'marketplace,identifier,title,brand,sku,type\n' +
-      'AMAZON_IN,B0BDK62PDX,Acme BassWave Wireless Earbuds,Acme,ACME-141,own\n' +
-      'AMAZON_IN,B07S9R279V,boAt Airdopes 141,boAt,BOAT-141,competitor\n' +
-      'FLIPKART,SMWGR8F9PZ10QW8R,Acme Pulse Ultra Smartwatch,Acme,ACME-WATCH,own\n' +
-      'FLIPKART,SMWFN56ZYYE0G1XZ,Noise ColorFit Pulse 2 Max,Noise,NOISE-WATCH,competitor\n';
-
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'marketpulse-sample-catalog.csv';
-    a.click();
-  };
-
-  const downloadMappingCsv = () => {
-    const csvContent =
-      'our_identifier,our_marketplace,our_brand,competitor_identifier,competitor_marketplace,competitor_brand\n' +
-      'B0BDK62PDX,AMAZON_IN,Acme,B07S9R279V,AMAZON_IN,boAt\n' +
-      'B0BDK62PDX,AMAZON_IN,Acme,B08N5WRWNW,AMAZON_IN,Noise\n' +
-      'SMWGR8F9PZ10QW8R,FLIPKART,Acme,SMWFN56ZYYE0G1XZ,FLIPKART,Noise\n';
-
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'marketpulse-competitor-mapping-template.csv';
-    a.click();
+  const downloadTemplate = (template: 'catalog' | 'mapping', format: 'csv' | 'xlsx') => {
+    window.location.href = `/api/v1/products/bulk-import?template=${template}&format=${format}`;
   };
 
   const handleCreateMapping = async () => {
@@ -336,7 +328,7 @@ export default function ProductsPage() {
               className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded border border-slate-200 shadow-xs transition-colors"
             >
               <Upload className="w-3.5 h-3.5 text-slate-500" />
-              <span>Import CSV</span>
+              <span>Import CSV / XLSX</span>
             </button>
             <button
               onClick={() => setIsAddOpen(true)}
@@ -625,7 +617,7 @@ export default function ProductsPage() {
               </label>
               <input
                 type="text"
-                placeholder="e.g. DURF-MATT-01"
+                placeholder="e.g. SB-SKU-101"
                 value={sku}
                 onChange={(e) => setSku(e.target.value)}
                 className="w-full p-2 border border-slate-300 rounded focus:border-[#0052CC] focus:outline-none font-mono"
@@ -780,7 +772,7 @@ export default function ProductsPage() {
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs">Customer Reviews & Sentiment Extraction</span>
                   <span className="text-[10px] font-bold px-1.5 py-0.5 bg-amber-200 text-amber-800 rounded">
-                    +2 credits
+                    2× credits ({baseCredits * 2} cr)
                   </span>
                 </div>
                 <div className="text-[10px] text-slate-500 mt-0.5">
@@ -799,7 +791,7 @@ export default function ProductsPage() {
                 <span className="font-mono text-amber-400 font-bold">{totalEstimatedCredits} credits</span>
                 <span className="text-slate-400 text-[10px] ml-1.5">
                   ({marketplace === 'AMAZON_IN' ? '5 cr Amazon' : '1 cr Flipkart'}
-                  {selectedAttributes.reviews ? ' + 2 cr reviews' : ''})
+                  {selectedAttributes.reviews ? ' × 2 with reviews' : ''})
                 </span>
               </div>
             </div>
@@ -892,48 +884,70 @@ export default function ProductsPage() {
         </form>
       </Modal>
 
-      {/* Bulk CSV Import Modal */}
+      {/* Bulk CSV / XLSX Import Modal */}
       <Modal
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
-        title="Bulk Import Catalog CSV"
-        description="Import multiple Amazon ASINs and Flipkart FSNs. Identifier deduplication is automatic."
+        title="Bulk Import Catalog (CSV / XLSX)"
+        description="Import multiple Amazon ASINs and Flipkart FSNs via CSV or Excel. Identifier deduplication is automatic."
       >
         <div className="space-y-4 text-xs">
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
             <div className="font-semibold text-slate-900">Download Excel / CSV Templates:</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={downloadSampleCsv}
-                className="flex items-center justify-between p-2 bg-white border border-slate-200 rounded hover:bg-slate-50 text-left transition-colors"
-              >
+              <div className="p-2.5 bg-white border border-slate-200 rounded space-y-1.5">
                 <div>
                   <div className="font-bold text-slate-800 text-[11px]">1. Catalog Template</div>
                   <div className="text-[10px] text-slate-400">Own & competitor listings</div>
                 </div>
-                <Download className="w-3.5 h-3.5 text-[#0052CC]" />
-              </button>
-              <button
-                type="button"
-                onClick={downloadMappingCsv}
-                className="flex items-center justify-between p-2 bg-white border border-slate-200 rounded hover:bg-slate-50 text-left transition-colors"
-              >
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => downloadTemplate('catalog', 'csv')}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-[#0052CC]"
+                  >
+                    <Download className="w-3 h-3" /> CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadTemplate('catalog', 'xlsx')}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-[#0052CC]"
+                  >
+                    <Download className="w-3 h-3" /> XLSX
+                  </button>
+                </div>
+              </div>
+              <div className="p-2.5 bg-white border border-slate-200 rounded space-y-1.5">
                 <div>
                   <div className="font-bold text-slate-800 text-[11px]">2. Competitor Mapping Template</div>
                   <div className="text-[10px] text-slate-400">Map our SKU vs competitor ASINs</div>
                 </div>
-                <Download className="w-3.5 h-3.5 text-[#0052CC]" />
-              </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => downloadTemplate('mapping', 'csv')}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-[#0052CC]"
+                  >
+                    <Download className="w-3 h-3" /> CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadTemplate('mapping', 'xlsx')}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold text-[#0052CC]"
+                  >
+                    <Download className="w-3 h-3" /> XLSX
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
           <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-[#0052CC] transition-colors">
             <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-            <div className="font-semibold text-slate-700">Choose CSV file to upload</div>
+            <div className="font-semibold text-slate-700">Choose CSV or Excel (.xlsx) file to upload</div>
             <input
               type="file"
-              accept=".csv"
+              accept=".csv,.xlsx"
               onChange={(e) => e.target.files?.[0] && handleCsvUpload(e.target.files[0])}
               className="mt-2 text-xs text-slate-500 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#DEEBFF] file:text-[#0052CC]"
             />

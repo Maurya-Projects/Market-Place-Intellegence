@@ -35,13 +35,21 @@ export interface NormalizedScrapeResult {
     title: string;
     content: string;
     sentimentTag: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+    verifiedPurchase?: boolean | null;
+    reviewDate?: Date | null;
+    author?: string | null;
+    helpfulVotes?: number | null;
+    images?: string[];
   }>;
 }
 
 export interface IScraperProvider {
   providerId: string;
   validateTarget(target: ScraperTarget): { valid: boolean; error?: string };
-  fetchProduct(target: ScraperTarget, options?: { includeReviews?: boolean }): Promise<NormalizedScrapeResult>;
+  fetchProduct(
+    target: ScraperTarget,
+    options?: { includeReviews?: boolean; attributes?: Record<string, boolean> }
+  ): Promise<NormalizedScrapeResult>;
   healthCheck(): Promise<{ ok: boolean; latencyMs: number }>;
 }
 
@@ -118,8 +126,8 @@ export class BuiltinScraperProvider implements IScraperProvider {
     const reviewCount = 500 + (hashNum % 80) * 250;
 
     const sellerName = isAmazon
-      ? (hashNum % 3 === 0 ? 'Appario Retail Private Ltd' : 'Clicktech Retail')
-      : (hashNum % 2 === 0 ? 'RetailNet' : 'OmniTech Retail');
+      ? (hashNum % 3 === 0 ? 'Sample Merchant Alpha' : 'Sample Merchant Beta')
+      : (hashNum % 2 === 0 ? 'Sample Seller East' : 'Sample Seller West');
 
     const buyboxStatus = hashNum % 4 === 0 ? 'LOST' : 'WON';
 

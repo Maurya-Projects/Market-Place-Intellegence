@@ -90,6 +90,8 @@ export class CreateScrapeJobSaga {
               creditsEstimated: totalCredits,
               creditsSettled: 0,
               creditsReleased: 0,
+              includeReviews: quote.includeReviews,
+              selectedAttributesJson: quote.selectedAttributesJson,
               items: {
                 create: lineItems.map((item) => ({
                   workspaceId,
