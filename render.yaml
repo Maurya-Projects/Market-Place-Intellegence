@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: marketpulse-ai
+    runtime: node
+    plan: starter
+    branch: feature/ui
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm prisma:generate && pnpm prisma:migrate && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: SCRAPER_PROVIDER
+        value: scrapingbee
+      - key: SCRAPINGBEE_API_KEY
+        sync: false
+      - key: ADMIN_API_KEY
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
