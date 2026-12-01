@@ -21,6 +21,11 @@ export const signupBodySchema = z.object({
   workspaceName: z.string().trim().min(1).max(255).optional(),
 });
 
+export const googleCompleteBodySchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  workspaceName: z.string().trim().min(1).max(255),
+});
+
 export const contactBodySchema = z.object({
   name: z.string().trim().min(1).max(255),
   email: emailSchema,

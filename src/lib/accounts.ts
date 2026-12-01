@@ -114,7 +114,18 @@ async function relinkAfterRace(identity: GoogleIdentity) {
   return accountFor(existing.id);
 }
 
-export async function completeGoogleSignIn(identity: GoogleIdentity) {
+export type GoogleSignInResult =
+  | { kind: 'needs_details' }
+  | {
+      kind: 'ready';
+      user: { id: string; email: string; name: string; role: string };
+      workspace: { id: string; name: string; slug: string };
+    };
+
+export async function completeGoogleSignIn(
+  identity: GoogleIdentity,
+  details?: { workspaceName: string },
+): Promise<GoogleSignInResult> {
   const bySub = await prisma.user.findUnique({ where: { googleSub: identity.sub } });
   const byEmail = bySub ? null : await prisma.user.findUnique({ where: { email: identity.email } });
   const decision = decideGoogleAccount({
@@ -127,16 +138,21 @@ export async function completeGoogleSignIn(identity: GoogleIdentity) {
   if (decision.action === 'conflict') throw new GoogleAuthError('google_conflict');
 
   if (decision.action === 'create') {
+    const workspaceName = details?.workspaceName?.trim();
+    if (!workspaceName) return { kind: 'needs_details' };
     try {
-      return await createAccountWithWorkspace({
+      const created = await createAccountWithWorkspace({
         email: identity.email,
         name: identity.name,
         passwordHash: null,
         googleSub: identity.sub,
+        workspaceName,
       });
+      return { kind: 'ready', user: created.user, workspace: created.workspace };
     } catch (error) {
       if (!isUniqueConflict(error)) throw error;
-      return relinkAfterRace(identity);
+      const linked = await relinkAfterRace(identity);
+      return { kind: 'ready', user: linked.user, workspace: linked.workspace };
     }
   }
 
@@ -145,7 +161,8 @@ export async function completeGoogleSignIn(identity: GoogleIdentity) {
       where: { id: decision.userId },
       data: { googleSub: identity.sub, emailVerifiedAt: new Date() },
     });
-    return accountFor(decision.userId);
+    const account = await accountFor(decision.userId);
+    return { kind: 'ready', user: account.user, workspace: account.workspace };
   }
 
   if (bySub && bySub.email !== identity.email) {
@@ -158,5 +175,6 @@ export async function completeGoogleSignIn(identity: GoogleIdentity) {
     }
   }
 
-  return accountFor(decision.userId);
+  const account = await accountFor(decision.userId);
+  return { kind: 'ready', user: account.user, workspace: account.workspace };
 }

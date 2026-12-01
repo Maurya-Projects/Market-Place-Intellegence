@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSessionToken, TOKEN_COOKIE_NAME } from '@/lib/auth';
+import { setSessionCookies } from '@/lib/auth';
+import { createGooglePendingToken } from '@/lib/auth-tokens';
 import { completeGoogleSignIn } from '@/lib/accounts';
 import {
   GOOGLE_FROM_COOKIE,
   GOOGLE_NONCE_COOKIE,
+  GOOGLE_PENDING_COOKIE,
   GOOGLE_STATE_COOKIE,
   GOOGLE_VERIFIER_COOKIE,
   GoogleAuthError,
   exchangeGoogleCode,
+  googleNewUserPath,
   oauthCookieOptions,
   oauthStateMatches,
   readGoogleConfig,
@@ -65,22 +68,25 @@ export async function GET(req: NextRequest) {
       codeVerifier: verifier,
     });
     const identity = await verifyGoogleIdToken(idToken, config.clientId, nonce);
-    const account = await completeGoogleSignIn(identity);
-    const token = await createSessionToken({
-      userId: account.user.id,
-      email: account.user.email,
-      name: account.user.name,
-      role: account.user.role,
-      activeWorkspaceId: account.workspace.id,
-    });
-
-    const res = NextResponse.redirect(new URL('/dashboard', origin));
-    res.cookies.set(TOKEN_COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 3600,
+    const outcome = await completeGoogleSignIn(identity);
+    if (outcome.kind === 'needs_details') {
+      const dest = new URL(googleNewUserPath('create'), origin);
+      dest.searchParams.set('google', '1');
+      const res = NextResponse.redirect(dest);
+      res.cookies.set(
+        GOOGLE_PENDING_COOKIE,
+        await createGooglePendingToken({ sub: identity.sub, email: identity.email, name: identity.name }),
+        oauthCookieOptions(),
+      );
+      return clearOAuthCookies(res);
+    }
+    const res = NextResponse.redirect(new URL(googleNewUserPath('login'), origin));
+    await setSessionCookies(res, {
+      userId: outcome.user.id,
+      email: outcome.user.email,
+      name: outcome.user.name,
+      role: outcome.user.role,
+      activeWorkspaceId: outcome.workspace.id,
     });
     return clearOAuthCookies(res);
   } catch (error) {

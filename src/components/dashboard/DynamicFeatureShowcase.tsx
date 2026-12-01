@@ -54,31 +54,45 @@ export function DynamicFeatureShowcase({
       title: 'Single-SKU Price Trajectory & Competitor Deltas',
       subtitle: 'Dynamic Pricing Curves & Benchmark Analytics',
       description:
-        'Trace your historical price changes alongside mapped competitor brands like ApexHome, PureSlumber, and CrestLiving. Detect who triggered price cuts, compare discount depth off MRP, and audit historical deltas in real-time.',
+        'Trace price history for mapped phone SKUs — iPhone 16, Galaxy S24, OnePlus 13, and Pixel 9. See who cut price, how deep the discount is off MRP, and the gap versus your listing.',
       href: '/dashboard/intelligence',
       ctaText: 'Open SKU Intelligence View',
       metrics: [
-        { label: 'Current Price', value: '₹8,490', delta: '₹1,263 Under Avg', positive: true },
-        { label: 'Discount MRP', value: '47% Off', delta: '+13% Deeper', positive: true },
-        { label: 'ApexHome Gap', value: '+₹3,960', delta: 'Comp is higher', positive: true },
+        { label: 'Current Price', value: '₹54,999', delta: '₹16,634 Under Avg', positive: true },
+        { label: 'Discount MRP', value: '18% Off', delta: 'Vs ₹66,999 MRP', positive: true },
+        { label: 'iPhone Gap', value: '+₹24,901', delta: 'Comp is higher', positive: true },
       ],
       previewComponent: (
-        <div className="space-y-3 text-xs">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900">SampleModel X2 Series</span>
-              <span className="text-[10px] font-mono text-slate-500">B0DEMO7275</span>
+        <div className="grid gap-3 text-xs">
+          <div className="grid gap-1.5 pb-2 border-b border-slate-200/60">
+            <div className="grid grid-cols-[auto_auto] items-center gap-2 justify-start">
+              <span className="font-bold text-slate-900">[Galaxy S24 256GB]</span>
+              <span className="text-[10px] font-mono text-slate-500">B0CS5XW6TN</span>
             </div>
             <div className="grid grid-cols-[auto_auto] items-center justify-start gap-1.5 text-[10px] text-[#0052CC] bg-blue-50 px-2 py-0.5 rounded font-bold border border-blue-200 w-fit">
               <TrendingUp className="w-3 h-3" />
-              <span>ApexHome: ₹12,450 vs Ours: ₹8,490</span>
+              <span>iPhone 16: ₹79,900 vs Ours: ₹54,999</span>
             </div>
           </div>
-          <div className="h-28 w-full bg-slate-50/80 rounded border border-slate-100 p-2 relative flex flex-col justify-between">
-            <div className="text-[9px] text-slate-400 font-mono flex justify-between">
-              <span>₹15,000</span>
-              <span className="text-orange-600 font-bold">--- ApexHome (₹12,450)</span>
-              <span className="text-blue-700 font-bold">━━ Our Product (₹8,490)</span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px]">
+            {[
+              { brand: 'iPhone 16', sku: 'B0DGJH8J6X', price: '₹79,900' },
+              { brand: 'Galaxy S24', sku: 'B0CS5XW6TN', price: '₹54,999' },
+              { brand: 'OnePlus 13', sku: 'B0DQ8Y7K2P', price: '₹64,999' },
+              { brand: 'Pixel 9', sku: 'B0D7V5C3N8', price: '₹69,999' },
+            ].map((row) => (
+              <div key={row.sku} className="rounded border border-slate-100 bg-slate-50 px-2 py-1.5">
+                <span className="block font-semibold text-slate-800">{row.brand}</span>
+                <span className="block font-mono text-slate-500">{row.sku}</span>
+                <span className="block font-bold text-slate-900">{row.price}</span>
+              </div>
+            ))}
+          </div>
+          <div className="h-28 w-full bg-slate-50/80 rounded border border-slate-100 p-2 grid content-between">
+            <div className="text-[9px] text-slate-400 font-mono grid grid-cols-3">
+              <span>₹85,000</span>
+              <span className="text-orange-600 font-bold text-center">--- iPhone 16 (₹79,900)</span>
+              <span className="text-blue-700 font-bold text-right">━━ Galaxy S24 (₹54,999)</span>
             </div>
             <svg className="w-full h-16 overflow-visible" preserveAspectRatio="none" viewBox="0 0 400 60">
               {/* Competitor dashed orange */}
@@ -115,38 +129,39 @@ export function DynamicFeatureShowcase({
       href: '/dashboard/matrix',
       ctaText: 'Open Live Price Matrix',
       metrics: [
-        { label: 'Our Price', value: '₹8,490', delta: '₹1,263 Cheaper', positive: true },
-        { label: 'Comp Avg', value: '₹9,753', delta: '+13% Gap' },
+        { label: 'Our Price', value: '₹54,999', delta: '₹16,634 Cheaper', positive: true },
+        { label: 'Comp Avg', value: '₹71,633', delta: 'iPhone · OnePlus · Pixel' },
         { label: 'BuyBox Status', value: '94% Won', delta: 'Active Lead', positive: true },
       ],
       previewComponent: (
-        <div className="space-y-3 text-xs">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900">SampleModel X2 Series</span>
-              <span className="text-[10px] font-mono text-slate-500">B0DEMO7275</span>
+        <div className="grid gap-3 text-xs">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 pb-2 border-b border-slate-200/60">
+            <div className="grid grid-cols-[auto_auto] items-center gap-2 justify-start">
+              <span className="font-bold text-slate-900">[Galaxy S24]</span>
+              <span className="text-[10px] font-mono text-slate-500">B0CS5XW6TN</span>
             </div>
             <div className="grid grid-cols-[auto_auto] items-center gap-1.5 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold">
               <CheckCircle2 className="w-3 h-3" />
-              <span>BuyBox Won (Sample Merchant Alpha)</span>
+              <span>BuyBox Won (Samsung Official)</span>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 bg-slate-50 rounded border border-slate-100">
-              <span className="text-[9px] text-slate-400 block font-semibold">Bengaluru (560001)</span>
-              <span className="font-bold text-slate-900 text-sm">₹8,490</span>
-              <span className="text-[9px] text-emerald-600 block font-bold">-13% vs Comp</span>
-            </div>
-            <div className="p-2 bg-slate-50 rounded border border-slate-100">
-              <span className="text-[9px] text-slate-400 block font-semibold">Mumbai (400001)</span>
-              <span className="font-bold text-slate-900 text-sm">₹8,790</span>
-              <span className="text-[9px] text-emerald-600 block font-bold">-10% vs Comp</span>
-            </div>
-            <div className="p-2 bg-slate-50 rounded border border-slate-100">
-              <span className="text-[9px] text-slate-400 block font-semibold">Delhi (110001)</span>
-              <span className="font-bold text-slate-900 text-sm">₹8,490</span>
-              <span className="text-[9px] text-emerald-600 block font-bold">-14% vs Comp</span>
-            </div>
+            {[
+              { city: 'Bengaluru (560001)', price: '₹54,999', delta: '-31% vs iPhone' },
+              { city: 'Mumbai (400001)', price: '₹55,499', delta: '-31% vs iPhone' },
+              { city: 'Delhi (110001)', price: '₹54,999', delta: '-31% vs iPhone' },
+            ].map((cell) => (
+              <div key={cell.city} className="p-2 bg-slate-50 rounded border border-slate-100">
+                <span className="text-[9px] text-slate-400 block font-semibold">{cell.city}</span>
+                <span className="font-bold text-slate-900 text-sm">{cell.price}</span>
+                <span className="text-[9px] text-emerald-600 block font-bold">{cell.delta}</span>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 text-[10px] text-slate-600">
+            <span className="font-mono">iPhone 16 · B0DGJH8J6X</span>
+            <span className="font-mono text-center">OnePlus 13 · B0DQ8Y7K2P</span>
+            <span className="font-mono text-right">Pixel 9 · B0D7V5C3N8</span>
           </div>
         </div>
       ),
@@ -168,11 +183,11 @@ export function DynamicFeatureShowcase({
       ],
       previewComponent: (
         <div className="space-y-2.5 text-xs">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-bold text-slate-800">5-Star Distribution vs Competitor</span>
-            <div className="flex items-center gap-2 text-[10px]">
-              <span className="text-[#0052CC] font-bold">● Ours (59%)</span>
-              <span className="text-amber-500 font-bold">● PureSlumber (62%)</span>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center text-[11px]">
+            <span className="font-bold text-slate-800">Galaxy S24 vs iPhone 16</span>
+            <div className="grid grid-cols-2 gap-2 text-[10px]">
+              <span className="text-[#0052CC] font-bold">● Galaxy (72%)</span>
+              <span className="text-amber-500 font-bold">● iPhone (68%)</span>
             </div>
           </div>
           {[
@@ -197,14 +212,14 @@ export function DynamicFeatureShowcase({
           ))}
           <div className="p-2 bg-amber-50 border border-amber-200 rounded text-[10px] text-amber-900 flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-            <span>Theme Signal: Packaging &amp; stitching complaints flagged automatically across ingested negative reviews.</span>
+            <span>AI Defect Signal: iPhone 16 shows 11% battery-heat complaints. Highlight vapor-chamber cooling.</span>
           </div>
         </div>
       ),
     },
     {
       id: 'scraper',
-      badge: 'Concurrent Batch Pipeline',
+      badge: '50-Worker High Concurrency',
       badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
       title: 'High-Concurrency Batch Scrape Engine',
       subtitle: 'Granular Attribute Controls & Live Telemetry',
@@ -262,12 +277,12 @@ export function DynamicFeatureShowcase({
           <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg space-y-1">
             <div className="flex items-center justify-between">
               <span className="font-bold text-rose-900 text-[11px] flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3 text-rose-600" /> Undercut Alert: KiteHome
+                <AlertTriangle className="w-3 h-3 text-rose-600" /> Undercut Alert: OnePlus 13
               </span>
               <span className="text-[9px] font-mono font-bold text-rose-700">B0DQ8Y7K2P</span>
             </div>
             <p className="text-[10px] text-rose-800">
-              Competitor lowered price to ₹8,090. Recommended action: Match at ₹8,150 to retain BuyBox rank.
+              OnePlus 13 dropped to ₹62,999. Recommended action: match Galaxy S24 at ₹62,990 to keep the BuyBox.
             </p>
           </div>
           <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg space-y-1">
@@ -278,7 +293,7 @@ export function DynamicFeatureShowcase({
               <span className="text-[9px] font-mono font-bold text-emerald-700">+₹1,500 Headroom</span>
             </div>
             <p className="text-[10px] text-emerald-800">
-              PureSlumber is priced at ₹10,890. You can safely raise price to ₹8,990 without conversion impact.
+              iPhone 16 (B0DGJH8J6X) is ₹79,900. Galaxy S24 can move to ₹56,499 without losing the price gap.
             </p>
           </div>
         </div>

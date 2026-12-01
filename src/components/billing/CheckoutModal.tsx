@@ -7,7 +7,6 @@ import {
   CreditCard,
   CheckCircle2,
   ShieldCheck,
-  Zap,
   AlertCircle,
   QrCode,
   Smartphone,
@@ -47,9 +46,6 @@ export function CheckoutModal({
   const [paymentSuccess, setPaymentSuccess] = useState<boolean>(false);
   const [creditsAdded, setCreditsAdded] = useState<number>(0);
   const [paidOrderId, setPaidOrderId] = useState<string | null>(null);
-
-  // Payment mode toggle: Razorpay Standard Modal vs Instant Sandbox
-  const [checkoutMode, setCheckoutMode] = useState<'razorpay' | 'sandbox'>('razorpay');
 
   // Billing form
   const [gstin, setGstin] = useState('');
@@ -123,7 +119,7 @@ export function CheckoutModal({
       const orderData = checkoutData.data;
       setPaidOrderId(orderData.orderId);
 
-      if (checkoutMode === 'razorpay' && !orderData.keyId.includes('demo')) {
+      if (!orderData.keyId.includes('demo')) {
         if (typeof window === 'undefined' || !(window as any).Razorpay) {
           throw new Error('Razorpay checkout is still loading. Please try again in a moment.');
         }
@@ -185,29 +181,11 @@ export function CheckoutModal({
         });
         rzp.open();
       } else {
-        // Sandbox Simulation Mode (Verifies genuine HMAC-SHA256 signature on backend)
-        const payRes = await fetch('/api/v1/payments/simulate-sandbox-pay', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderId: orderData.orderId }),
-        });
-
-        const payData = await payRes.json();
-        if (!payRes.ok) {
-          throw new Error(payData.error?.message || 'Payment verification failed');
-        }
-
-        setCreditsAdded(payData.data.creditsGranted);
-        setPaymentSuccess(true);
-        if (onSuccess) onSuccess();
+        throw new Error('Razorpay is not configured. Please contact support.');
       }
     } catch (err: any) {
       setError(err.message || 'Payment processing failed');
       setPaying(false);
-    } finally {
-      if (checkoutMode === 'sandbox') {
-        setPaying(false);
-      }
     }
   };
 
@@ -337,40 +315,16 @@ export function CheckoutModal({
             </div>
           </div>
 
-          {/* 3. Payment Gateway Mode Selector */}
+          {/* 3. Payment Gateway */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
               3. Payment Gateway
             </label>
-            <div className="grid grid-cols-2 gap-2">
-              <div
-                onClick={() => setCheckoutMode('razorpay')}
-                className={`p-2.5 rounded-lg border cursor-pointer flex items-center gap-2.5 transition-all ${
-                  checkoutMode === 'razorpay'
-                    ? 'border-[#0052CC] bg-[#DEEBFF]/30 font-semibold text-slate-900 ring-1 ring-[#0052CC]'
-                    : 'border-slate-200 text-slate-600 hover:border-slate-300'
-                }`}
-              >
-                <Smartphone className="w-4 h-4 text-[#0052CC] shrink-0" />
-                <div>
-                  <div className="text-xs font-bold text-slate-900">Razorpay Gateway</div>
-                  <div className="text-[10px] text-slate-500">UPI, QR, Cards, NetBanking</div>
-                </div>
-              </div>
-
-              <div
-                onClick={() => setCheckoutMode('sandbox')}
-                className={`p-2.5 rounded-lg border cursor-pointer flex items-center gap-2.5 transition-all ${
-                  checkoutMode === 'sandbox'
-                    ? 'border-[#0052CC] bg-[#DEEBFF]/30 font-semibold text-slate-900 ring-1 ring-[#0052CC]'
-                    : 'border-slate-200 text-slate-600 hover:border-slate-300'
-                }`}
-              >
-                <Zap className="w-4 h-4 text-amber-500 shrink-0" />
-                <div>
-                  <div className="text-xs font-bold text-slate-900">Test Simulator</div>
-                  <div className="text-[10px] text-slate-500">Instant Signed HMAC Test</div>
-                </div>
+            <div className="grid grid-cols-[auto_1fr] items-center gap-2.5 p-2.5 rounded-lg border border-[#0052CC] bg-[#DEEBFF]/30 ring-1 ring-[#0052CC]">
+              <Smartphone className="w-4 h-4 text-[#0052CC]" />
+              <div>
+                <div className="text-xs font-bold text-slate-900">Razorpay Gateway</div>
+                <div className="text-[10px] text-slate-500">UPI, QR, Cards, NetBanking</div>
               </div>
             </div>
           </div>

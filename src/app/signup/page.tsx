@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, Lock, Mail, User, Building, ArrowRight, Eye, EyeOff } from '@/components/ui/icons';
@@ -24,10 +24,40 @@ function SignupForm() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [workspaceName, setWorkspaceName] = useState('');
-  const [marketplace, setMarketplace] = useState('AMAZON_IN');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [profileState, setProfileState] = useState<'email' | 'checking' | 'google'>(
+    params.get('google') === '1' ? 'checking' : 'email',
+  );
+  const googleMode = profileState === 'google';
   const shownError = error || googleAuthErrorMessage(params.get('error'));
+
+  useEffect(() => {
+    if (params.get('google') !== '1') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/v1/auth/google/pending');
+        if (cancelled) return;
+        if (!res.ok) {
+          setError('Google sign-up expired. Continue with Google again.');
+          setProfileState('email');
+          return;
+        }
+        const json = await res.json();
+        setEmail(typeof json.data?.email === 'string' ? json.data.email : '');
+        setName(typeof json.data?.name === 'string' ? json.data.name : '');
+        setProfileState('google');
+      } catch {
+        if (cancelled) return;
+        setError('Google sign-up expired. Continue with Google again.');
+        setProfileState('email');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,16 +65,19 @@ function SignupForm() {
     setError(null);
 
     try {
-      const res = await fetch('/api/v1/auth/signup', {
+      const res = await fetch(googleMode ? '/api/v1/auth/google/complete' : '/api/v1/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          password,
-          workspaceName: workspaceName.trim() || undefined,
-          marketplace,
-        }),
+        body: JSON.stringify(
+          googleMode
+            ? { name: name.trim(), workspaceName: workspaceName.trim() }
+            : {
+                name: name.trim(),
+                email: email.trim(),
+                password,
+                workspaceName: workspaceName.trim() || undefined,
+              },
+        ),
       });
 
       const json = await res.json();
@@ -61,16 +94,18 @@ function SignupForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F5F7] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
+    <div className="min-h-screen bg-[#F4F5F7] grid content-center py-12 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <div className="flex justify-center mb-4">
           <BrandLogo size="lg" href="/" />
         </div>
         <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-          Create your account & workspace
+          {profileState === 'email' ? 'Create your account & workspace' : 'Finish your account'}
         </h2>
         <p className="mt-1 text-xs text-slate-500">
-          Get 50 complimentary preview credits upon signup.
+          {profileState === 'email'
+            ? 'Get 50 complimentary preview credits upon signup.'
+            : 'This Google account is new. Add your name and workspace to continue.'}
         </p>
       </div>
 
@@ -83,10 +118,19 @@ function SignupForm() {
             </div>
           )}
 
-          <GoogleSignInButton from="signup" />
-          <EmailDivider />
+          {profileState === 'checking' && (
+            <p className="text-slate-500">Checking your Google account...</p>
+          )}
 
-          <form onSubmit={handleSignup} className="space-y-4">
+          {profileState === 'email' && (
+            <>
+              <GoogleSignInButton from="signup" />
+              <EmailDivider />
+            </>
+          )}
+
+          {profileState !== 'checking' && (
+          <form onSubmit={handleSignup} className="grid gap-4">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Your Full Name *</label>
               <div className="relative">
@@ -110,11 +154,12 @@ function SignupForm() {
                 <input
                   type="email"
                   required
+                  readOnly={googleMode}
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="vikram@brandname.in"
-                  className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded text-xs focus:outline-none focus:border-[#0052CC]"
+                  className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded text-xs focus:outline-none focus:border-[#0052CC] read-only:bg-slate-50"
                 />
               </div>
             </div>
@@ -135,6 +180,7 @@ function SignupForm() {
               </div>
             </div>
 
+            {!googleMode && (
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Password *</label>
               <div className="relative">
@@ -160,6 +206,7 @@ function SignupForm() {
                 </button>
               </div>
             </div>
+            )}
 
             <div className="pt-2">
               <button
@@ -167,11 +214,12 @@ function SignupForm() {
                 disabled={loading}
                 className="w-full py-2.5 bg-[#0052CC] hover:bg-[#0747A6] disabled:opacity-60 text-white font-bold rounded shadow-xs text-xs flex items-center justify-center gap-1.5 transition-colors"
               >
-                {loading ? 'Creating Workspace...' : 'Create Workspace & Start Free'}
+                {loading ? 'Creating Workspace...' : googleMode ? 'Save details & start free' : 'Create Workspace & Start Free'}
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </form>
+          )}
 
           <div className="mt-5 text-center text-slate-500 text-[11px]">
             Already have an account?{' '}

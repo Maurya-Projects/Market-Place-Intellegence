@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthContext, createSessionToken, TOKEN_COOKIE_NAME } from '@/lib/auth';
+import { getAuthContext, setSessionCookies } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import {
   parseJsonBody,
@@ -30,14 +30,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: { message: 'Workspace membership not found' } }, { status: 403 });
     }
 
-    const token = await createSessionToken({
-      userId: auth.user.id,
-      email: auth.user.email,
-      name: auth.user.name,
-      role: auth.user.role,
-      activeWorkspaceId: workspaceId,
-    });
-
     const res = NextResponse.json({
       data: {
         workspace: {
@@ -50,12 +42,12 @@ export async function POST(req: NextRequest) {
       meta: { requestId: crypto.randomUUID() },
     });
 
-    res.cookies.set(TOKEN_COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 3600,
+    await setSessionCookies(res, {
+      userId: auth.user.id,
+      email: auth.user.email,
+      name: auth.user.name,
+      role: auth.user.role,
+      activeWorkspaceId: workspaceId,
     });
 
     return res;

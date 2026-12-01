@@ -1,30 +1,18 @@
-import { SignJWT, jwtVerify } from 'jose';
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 import { prisma } from './prisma';
+import { TOKEN_COOKIE_NAME, verifySessionToken } from './auth-tokens';
+import type { SessionPayload } from './auth-tokens';
 
-function resolveJwtSecret(): Uint8Array {
-  const fromEnv = process.env.JWT_SECRET?.trim();
-  if (fromEnv) return new TextEncoder().encode(fromEnv);
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET must be set in production');
-  }
-  // Local-only fallback so `next dev` works before .env is filled in.
-  return new TextEncoder().encode('marketpulse-dev-only-jwt-secret');
-}
-
-const JWT_SECRET = resolveJwtSecret();
-
-const TOKEN_COOKIE_NAME = 'marketpulse_session';
-
-export interface SessionPayload {
-  userId: string;
-  email: string;
-  name: string;
-  role: string;
-  activeWorkspaceId: string;
-}
+export {
+  TOKEN_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  createSessionToken,
+  verifySessionToken,
+  setSessionCookies,
+} from './auth-tokens';
+export type { SessionPayload } from './auth-tokens';
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = await bcrypt.genSalt(10);
@@ -33,23 +21,6 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
-}
-
-export async function createSessionToken(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ ...payload })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('7d')
-    .sign(JWT_SECRET);
-}
-
-export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
-  try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
-    return payload as unknown as SessionPayload;
-  } catch {
-    return null;
-  }
 }
 
 export async function getSessionFromCookies(): Promise<SessionPayload | null> {
@@ -150,6 +121,3 @@ export function roleAllows(
 
   return userRank >= minRank;
 }
-
-export { TOKEN_COOKIE_NAME };
-

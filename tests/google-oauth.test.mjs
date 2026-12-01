@@ -9,6 +9,7 @@ import {
   safeOAuthReturnPath,
   googleAuthErrorMessage,
   decideGoogleAccount,
+  googleNewUserPath,
   resolveAppOrigin,
   GoogleAuthError,
 } from '../src/lib/google-oauth.ts';
@@ -143,5 +144,11 @@ test('Google OAuth helpers', async (t) => {
       decideGoogleAccount({ bySub: null, byEmail: null, sub: 'google-sub-1' }),
       { action: 'create' }
     );
+  });
+
+  await t.test('a Google identity with no account goes to signup to fill details', () => {
+    assert.equal(googleNewUserPath('create'), '/signup');
+    assert.equal(googleNewUserPath('login'), '/dashboard');
+    assert.equal(googleNewUserPath('link'), '/dashboard');
   });
 });

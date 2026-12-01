@@ -16,6 +16,7 @@ export const GOOGLE_STATE_COOKIE = 'mp_google_state';
 export const GOOGLE_VERIFIER_COOKIE = 'mp_google_verifier';
 export const GOOGLE_NONCE_COOKIE = 'mp_google_nonce';
 export const GOOGLE_FROM_COOKIE = 'mp_google_from';
+export const GOOGLE_PENDING_COOKIE = 'mp_google_pending';
 
 export class GoogleAuthError extends Error {
   code: GoogleAuthErrorCode;
@@ -62,6 +63,11 @@ export function oauthStateMatches(expected: string | undefined, actual: string |
 
 export function safeOAuthReturnPath(from: string | null): '/login' | '/signup' {
   return from === 'signup' ? '/signup' : '/login';
+}
+
+/** Existing Google users go to the dashboard. A new identity must fill details on /signup first. */
+export function googleNewUserPath(action: 'login' | 'link' | 'create'): '/dashboard' | '/signup' {
+  return action === 'create' ? '/signup' : '/dashboard';
 }
 
 export function resolveAppOrigin(configured: string | undefined, requestOrigin: string): string {

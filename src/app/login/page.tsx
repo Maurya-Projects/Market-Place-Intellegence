@@ -51,11 +51,6 @@ function LoginForm() {
     }
   };
 
-  const handlePrefillDemo = () => {
-    setEmail('demo@marketpulse.ai');
-    setPassword('Password123!');
-  };
-
   return (
     <div className="min-h-screen bg-[#F4F5F7] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
@@ -132,18 +127,6 @@ function LoginForm() {
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>
-
-          {process.env.NODE_ENV !== 'production' && (
-            <div className="mt-5 pt-4 border-t border-slate-100 text-center">
-              <button
-                type="button"
-                onClick={handlePrefillDemo}
-                className="px-3 py-1.5 bg-[#DEEBFF] text-[#0052CC] hover:bg-[#B3D4FF] rounded text-[11px] font-bold transition-colors inline-flex items-center gap-1"
-              >
-                <span>⚡ Click to Fill Demo Admin Credentials</span>
-              </button>
-            </div>
-          )}
 
           <div className="mt-4 text-center text-slate-500 text-[11px]">
             Don't have an account yet?{' '}

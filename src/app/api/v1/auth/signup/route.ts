@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { hashPassword, createSessionToken, TOKEN_COOKIE_NAME } from '@/lib/auth';
+import { hashPassword, setSessionCookies } from '@/lib/auth';
 import { createAccountWithWorkspace } from '@/lib/accounts';
 import { parseJsonBody, ValidationError, validationErrorResponse, signupBodySchema } from '@/lib/validation';
 
@@ -30,14 +30,6 @@ export async function POST(req: NextRequest) {
       workspaceName,
     });
 
-    const token = await createSessionToken({
-      userId: result.user.id,
-      email: result.user.email,
-      name: result.user.name,
-      role: result.user.role,
-      activeWorkspaceId: result.workspace.id,
-    });
-
     const res = NextResponse.json({
       data: {
         user: {
@@ -54,12 +46,12 @@ export async function POST(req: NextRequest) {
       meta: { requestId: crypto.randomUUID() },
     });
 
-    res.cookies.set(TOKEN_COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 3600,
+    await setSessionCookies(res, {
+      userId: result.user.id,
+      email: result.user.email,
+      name: result.user.name,
+      role: result.user.role,
+      activeWorkspaceId: result.workspace.id,
     });
 
     return res;
