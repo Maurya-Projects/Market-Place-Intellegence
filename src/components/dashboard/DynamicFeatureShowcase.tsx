@@ -311,6 +311,7 @@ export function DynamicFeatureShowcase({
     setActiveIdx(idx);
     setProgress(0);
   };
+  
 
   const handleNext = () => {
     setActiveIdx((curr) => (curr + 1) % slides.length);
