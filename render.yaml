@@ -4,8 +4,8 @@ services:
     runtime: node
     plan: starter
     branch: feature/ui
-    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm prisma:generate && pnpm prisma:migrate && pnpm build
-    startCommand: pnpm start
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm prisma:generate && pnpm prisma:migrate && NODE_ENV=production pnpm build
+    startCommand: NODE_ENV=production pnpm start
     healthCheckPath: /login
     autoDeploy: true
     envVars:
