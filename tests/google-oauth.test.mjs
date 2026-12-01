@@ -103,6 +103,13 @@ test('Google OAuth helpers', async (t) => {
     assert.equal(resolveAppOrigin(undefined, 'http://localhost:3000/'), 'http://localhost:3000');
   });
 
+  await t.test('a localhost app URL is ignored on a deployed host, so Google returns to the real site', () => {
+    assert.equal(resolveAppOrigin('http://localhost:3000', 'https://app.marketpulse.ai'), 'https://app.marketpulse.ai');
+    assert.equal(resolveAppOrigin('http://127.0.0.1:3000', 'https://app.marketpulse.ai'), 'https://app.marketpulse.ai');
+    assert.equal(resolveAppOrigin('http://localhost:3000', 'http://localhost:3000'), 'http://localhost:3000');
+    assert.equal(resolveAppOrigin('https://app.marketpulse.ai', 'http://localhost:3000'), 'https://app.marketpulse.ai');
+  });
+
   await t.test('links a verified Google email to an existing account, otherwise creates one', () => {
     assert.deepEqual(
       decideGoogleAccount({

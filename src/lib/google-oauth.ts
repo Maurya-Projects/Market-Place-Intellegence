@@ -70,10 +70,22 @@ export function googleNewUserPath(action: 'login' | 'link' | 'create'): '/dashbo
   return action === 'create' ? '/signup' : '/dashboard';
 }
 
+function isLoopbackOrigin(origin: string): boolean {
+  try {
+    const host = new URL(origin).hostname;
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
 export function resolveAppOrigin(configured: string | undefined, requestOrigin: string): string {
   const value = configured?.trim().replace(/\/$/, '');
-  if (value && /^https?:\/\//i.test(value)) return value;
-  return requestOrigin.replace(/\/$/, '');
+  const request = requestOrigin.replace(/\/$/, '');
+  if (!value || !/^https?:\/\//i.test(value)) return request;
+  // A localhost URL copied into a deployed env must not win: Google would return the user to localhost.
+  if (isLoopbackOrigin(value) && !isLoopbackOrigin(request)) return request;
+  return value;
 }
 
 export function readGoogleConfig(): { clientId: string; clientSecret: string } | null {
