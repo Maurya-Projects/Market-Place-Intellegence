@@ -10,6 +10,7 @@ import {
   googleAuthErrorMessage,
   decideGoogleAccount,
   googleNewUserPath,
+  publicRequestOrigin,
   resolveAppOrigin,
   GoogleAuthError,
 } from '../src/lib/google-oauth.ts';
@@ -101,6 +102,26 @@ test('Google OAuth helpers', async (t) => {
     assert.equal(resolveAppOrigin('https://app.marketpulse.ai/', 'http://localhost:3000'), 'https://app.marketpulse.ai');
     assert.equal(resolveAppOrigin('javascript:alert(1)', 'http://localhost:3000'), 'http://localhost:3000');
     assert.equal(resolveAppOrigin(undefined, 'http://localhost:3000/'), 'http://localhost:3000');
+  });
+
+  await t.test('behind a proxy (Render) the public origin comes from forwarded headers, not localhost', () => {
+    const render = new Headers({
+      host: 'localhost:10000',
+      'x-forwarded-host': 'market-place-intellegence.onrender.com',
+      'x-forwarded-proto': 'https',
+    });
+    assert.equal(publicRequestOrigin(render, 'http://localhost:10000'), 'https://market-place-intellegence.onrender.com');
+    assert.equal(
+      resolveAppOrigin('http://localhost:3000', publicRequestOrigin(render, 'http://localhost:10000')),
+      'https://market-place-intellegence.onrender.com'
+    );
+    assert.equal(
+      publicRequestOrigin(new Headers({ 'x-forwarded-host': 'a.example.com, b.example.com', 'x-forwarded-proto': 'https,http' }), 'http://localhost:3000'),
+      'https://a.example.com'
+    );
+    assert.equal(publicRequestOrigin(new Headers({ host: 'localhost:3000' }), 'http://localhost:3000'), 'http://localhost:3000');
+    assert.equal(publicRequestOrigin(new Headers({ 'x-forwarded-host': 'evil.com/path' }), 'http://localhost:3000'), 'http://localhost:3000');
+    assert.equal(publicRequestOrigin(new Headers({ 'x-forwarded-host': 'a.example.com', 'x-forwarded-proto': 'javascript' }), 'http://localhost:3000'), 'http://a.example.com');
   });
 
   await t.test('a localhost app URL is ignored on a deployed host, so Google returns to the real site', () => {

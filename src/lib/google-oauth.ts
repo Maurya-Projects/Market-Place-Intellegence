@@ -79,6 +79,18 @@ function isLoopbackOrigin(origin: string): boolean {
   }
 }
 
+/** Behind a proxy (Render, Cloudflare) `next start` sees localhost; the public host is only in the forwarded headers. */
+export function publicRequestOrigin(headers: Headers, fallback: string): string {
+  const first = (name: string) => headers.get(name)?.split(',')[0]?.trim().toLowerCase() || '';
+  const host = first('x-forwarded-host') || first('host');
+  if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(host)) return fallback;
+  const forwardedProto = first('x-forwarded-proto');
+  const proto = forwardedProto === 'https' || forwardedProto === 'http'
+    ? forwardedProto
+    : new URL(fallback).protocol.replace(':', '');
+  return `${proto}://${host}`;
+}
+
 export function resolveAppOrigin(configured: string | undefined, requestOrigin: string): string {
   const value = configured?.trim().replace(/\/$/, '');
   const request = requestOrigin.replace(/\/$/, '');

@@ -7,6 +7,7 @@ import {
   googleAuthorizeUrl,
   oauthCookieOptions,
   pkceChallenge,
+  publicRequestOrigin,
   randomOAuthSecret,
   readGoogleConfig,
   resolveAppOrigin,
@@ -14,7 +15,7 @@ import {
 } from '@/lib/google-oauth';
 
 export async function GET(req: NextRequest) {
-  const origin = resolveAppOrigin(process.env.NEXT_PUBLIC_APP_URL, req.nextUrl.origin);
+  const origin = resolveAppOrigin(process.env.NEXT_PUBLIC_APP_URL, publicRequestOrigin(req.headers, req.nextUrl.origin));
   const from = safeOAuthReturnPath(req.nextUrl.searchParams.get('from'));
   const config = readGoogleConfig();
 

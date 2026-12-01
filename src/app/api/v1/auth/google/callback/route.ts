@@ -13,6 +13,7 @@ import {
   googleNewUserPath,
   oauthCookieOptions,
   oauthStateMatches,
+  publicRequestOrigin,
   readGoogleConfig,
   resolveAppOrigin,
   safeOAuthReturnPath,
@@ -39,7 +40,7 @@ function clearOAuthCookies(res: NextResponse) {
 }
 
 export async function GET(req: NextRequest) {
-  const origin = resolveAppOrigin(process.env.NEXT_PUBLIC_APP_URL, req.nextUrl.origin);
+  const origin = resolveAppOrigin(process.env.NEXT_PUBLIC_APP_URL, publicRequestOrigin(req.headers, req.nextUrl.origin));
   const from = safeOAuthReturnPath(req.cookies.get(GOOGLE_FROM_COOKIE)?.value ?? null);
   const providerError = req.nextUrl.searchParams.get('error');
 
