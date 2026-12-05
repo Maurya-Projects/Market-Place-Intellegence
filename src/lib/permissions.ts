@@ -1,4 +1,6 @@
 import { prisma } from './prisma';
+import { activatePaidSubscription } from './billing/subscription';
+import { workspaceCreateLimit, type WorkspaceCreateLimit } from './workspace-quota';
 
 export type WorkspaceRole = 'owner' | 'admin' | 'editor' | 'viewer';
 
@@ -76,7 +78,7 @@ export interface WorkspacePlanInfo {
  * Calculates current seat limit and usage for a workspace based on active monthly plan
  */
 export async function getWorkspacePlanInfo(workspaceId: string): Promise<WorkspacePlanInfo> {
-  const [activeSub, memberCount] = await Promise.all([
+  const [initialSub, memberCount] = await Promise.all([
     prisma.subscription.findFirst({
       where: {
         workspaceId,
@@ -91,6 +93,22 @@ export async function getWorkspacePlanInfo(workspaceId: string): Promise<Workspa
       where: { workspaceId },
     }),
   ]);
+
+  let activeSub = initialSub;
+  if (!activeSub) {
+    const paidOrder = await prisma.order.findFirst({
+      where: { workspaceId, status: 'paid', orderType: 'subscription' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (paidOrder) {
+      await activatePaidSubscription(paidOrder);
+      activeSub = await prisma.subscription.findFirst({
+        where: { workspaceId, status: 'active' },
+        include: { plan: true },
+        orderBy: { createdAt: 'desc' },
+      });
+    }
+  }
 
   if (!activeSub || !activeSub.plan) {
     // Pay-As-You-Go / Free Tier: 1 Seat (Owner only)
@@ -168,3 +186,62 @@ export const ROLE_METADATA: Record<
     permissions: ['View Price Matrix & Intelligence', 'Analyze Review Sentiment', 'Export Reports'],
   },
 };
+
+export type OwnedWorkspaceQuota = WorkspaceCreateLimit & {
+  ownedCount: number;
+  planName: string;
+};
+
+export async function getOwnedWorkspaceQuota(
+  userId: string,
+  userRole?: string
+): Promise<OwnedWorkspaceQuota> {
+  const [ownedCount, initialSub] = await Promise.all([
+    prisma.workspace.count({ where: { ownerUserId: userId } }),
+    prisma.subscription.findFirst({
+      where: {
+        status: 'active',
+        workspace: { ownerUserId: userId },
+      },
+      include: { plan: true },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+
+  let paidSub = initialSub;
+  if (!paidSub) {
+    const paidOrder = await prisma.order.findFirst({
+      where: {
+        status: 'paid',
+        orderType: 'subscription',
+        workspace: { ownerUserId: userId },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (paidOrder) {
+      await activatePaidSubscription(paidOrder);
+      paidSub = await prisma.subscription.findFirst({
+        where: {
+          status: 'active',
+          workspace: { ownerUserId: userId },
+        },
+        include: { plan: true },
+        orderBy: { createdAt: 'desc' },
+      });
+    }
+  }
+
+  const limit = workspaceCreateLimit({
+    ownedCount,
+    isMonthlyPlan: Boolean(paidSub?.plan),
+    planName: paidSub?.plan?.name,
+    limitsJson: paidSub?.plan?.limitsJson,
+    isPlatformAdmin: userRole === 'platform_admin',
+  });
+
+  return {
+    ...limit,
+    ownedCount,
+    planName: paidSub?.plan?.name || 'Free',
+  };
+}

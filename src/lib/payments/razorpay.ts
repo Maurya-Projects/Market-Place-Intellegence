@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { createRequire } from 'module';
 import { prisma } from '../prisma';
 import { grantCreditsFromPayment } from '../billing/wallet';
+import { activatePaidSubscription } from '../billing/subscription';
 
 const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_marketpulse_demo';
 const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret_demo_987654321';
@@ -112,7 +113,7 @@ export async function createPaymentOrder(params: CreateOrderParams) {
     providerOrderId = await createProviderOrder(razorpayClient, {
       amountMinor: totalMinor,
       receipt: orderNumber,
-      notes: { workspaceId, orderNumber },
+      notes: { workspaceId, orderNumber, ...(planId ? { planId } : {}) },
     });
   } else if (!isSandboxPaymentSimulationAllowed()) {
     throw new PaymentOrderError('Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.', 500);
@@ -130,7 +131,11 @@ export async function createPaymentOrder(params: CreateOrderParams) {
       totalMinor,
       currency: 'INR',
       creditsToGrant,
-      billingDetailsJson: billingDetails ? JSON.stringify(billingDetails) : null,
+      billingDetailsJson: JSON.stringify({
+        ...(billingDetails || {}),
+        ...(planId ? { planId } : {}),
+        ...(packId ? { packId } : {}),
+      }),
       idempotencyKey,
     },
   });
@@ -249,8 +254,9 @@ export async function verifyAndConfirmCheckoutPayment(params: {
     throw new Error('Payment does not match this order.');
   }
 
-  // Idempotency: If order is already paid, return early
+  // Idempotency: If order is already paid, still attach the monthly plan.
   if (order.status === 'paid') {
+    await activatePaidSubscription(order);
     const wallet = await prisma.wallet.findUnique({ where: { workspaceId: order.workspaceId } });
     return {
       success: true,
@@ -286,6 +292,7 @@ export async function verifyAndConfirmCheckoutPayment(params: {
   });
 
   if (grantResult.alreadyProcessed) {
+    await activatePaidSubscription(order);
     return {
       success: true,
       alreadyPaid: true,
@@ -328,6 +335,8 @@ export async function verifyAndConfirmCheckoutPayment(params: {
       }),
     },
   });
+
+  await activatePaidSubscription(order);
 
   return {
     success: true,
@@ -372,6 +381,7 @@ export async function processVerifiedPaymentWebhook(payload: any, eventId: strin
 
   // Idempotency: If order is already paid, do not grant credits again!
   if (order.status === 'paid') {
+    await activatePaidSubscription(order);
     return { success: true, alreadyPaid: true, orderId: order.id };
   }
 
@@ -400,6 +410,7 @@ export async function processVerifiedPaymentWebhook(payload: any, eventId: strin
   });
 
   if (grantResult.alreadyProcessed) {
+    await activatePaidSubscription(order);
     return {
       success: true,
       alreadyPaid: true,
@@ -441,6 +452,8 @@ export async function processVerifiedPaymentWebhook(payload: any, eventId: strin
       }),
     },
   });
+
+  await activatePaidSubscription(order);
 
   return {
     success: true,

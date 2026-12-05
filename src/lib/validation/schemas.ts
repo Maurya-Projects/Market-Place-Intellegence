@@ -166,6 +166,12 @@ export const scheduleCreateBodySchema = z.object({
   includeReviews: z.boolean().optional().default(false),
   selectedAttributes: z.record(z.string(), z.boolean()).optional(),
   monthlyCreditCap: z.number().int().min(1).max(1000000).optional().default(5000),
+  maxCreditsPerRun: z.number().int().min(1).max(100000).optional(),
+  scheduledTimes: z
+    .array(z.string().trim().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Time must be HH:mm'))
+    .max(96)
+    .optional(),
+  timezone: z.string().trim().min(1).max(64).optional(),
 });
 
 export const schedulePatchBodySchema = z

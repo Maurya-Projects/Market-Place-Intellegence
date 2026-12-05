@@ -33,7 +33,7 @@ Citations: `src/lib/payments/razorpay.ts`, `prisma/schema.prisma` `Order` / `Pay
 
 ## If you change this
 
-- **Hits:** create/verify checkout, Razorpay webhook, credit pack purchase grants
+- **Hits:** create/verify checkout, Razorpay webhook, credit pack purchase grants, monthly plan → Subscription row used by workspace quota
 - **Does not hit:** competitor mapping schema, review theme extraction
 
 ## Surfaces
@@ -42,4 +42,4 @@ Citations: `src/lib/payments/razorpay.ts`, `prisma/schema.prisma` `Order` / `Pay
 |---|---|
 | Payments API | write |
 | Webhook | write |
-| Dashboard billing | read/trigger |
+| Dashboard billing | read/trigger; checkout catalog is packs or monthly plans |

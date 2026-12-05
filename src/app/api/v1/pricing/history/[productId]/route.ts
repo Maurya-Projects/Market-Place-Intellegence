@@ -2,6 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { extractReviewThemes } from '@/lib/reviews/themes';
+import {
+  averagePrice,
+  buildDailySeries,
+  criticalReviewPct,
+  priceDelta,
+  resolveCompetitorBrand,
+} from '@/lib/marketplace/pricing-rules';
+
+function starPct(raw: string | null | undefined, star: number): number | null {
+  const parsed = safeParseJson<Record<string, number>>(raw);
+  if (!parsed) return null;
+  const value = parsed[String(star)];
+  return typeof value === 'number' ? value : null;
+}
 
 function safeParseJson<T>(raw: string | null | undefined): T | null {
   if (!raw) return null;
@@ -72,15 +86,72 @@ export async function GET(
       reviewCount: s.reviewCount,
     }));
 
+    const dayKey = (value: Date) => value.toISOString().slice(0, 10);
+    const latestOwn = product.snapshots[product.snapshots.length - 1];
+    const ourPriceRupees = latestOwn ? latestOwn.sellingPriceMinor / 100 : null;
+    const competitorPrices = product.asOwnMappings
+      .map((m) => {
+        const snaps = m.competitorProduct.snapshots || [];
+        const latest = snaps[snaps.length - 1];
+        return latest ? latest.sellingPriceMinor / 100 : null;
+      })
+      .filter((price): price is number => price !== null && price > 0);
+    const avgCompetitorPrice = averagePrice(competitorPrices);
+
     const competitorHistories = product.asOwnMappings.map((m) => {
       const compSnaps = m.competitorProduct.snapshots || [];
       const latest = compSnaps[compSnaps.length - 1];
+      const combined = [
+        ...product.snapshots.map((s) => ({
+          listingIdentifier: product.identifier,
+          fetchedAt: s.capturedAt,
+          sellingPrice: s.sellingPriceMinor / 100,
+          mrp: s.mrpMinor / 100,
+          rating: s.rating,
+          reviewCount: s.reviewCount,
+        })),
+        ...compSnaps.map((s) => ({
+          listingIdentifier: m.competitorProduct.identifier,
+          fetchedAt: s.capturedAt,
+          sellingPrice: s.sellingPriceMinor / 100,
+          mrp: s.mrpMinor / 100,
+          rating: s.rating,
+          reviewCount: s.reviewCount,
+        })),
+      ].sort((left, right) => right.fetchedAt.getTime() - left.fetchedAt.getTime());
+      const dates = combined.map((s) => dayKey(s.fetchedAt)).sort();
+      const series =
+        dates.length === 0
+          ? []
+          : buildDailySeries({
+              startDate: dates[0],
+              endDate: dates[dates.length - 1],
+              ourIdentifier: product.identifier,
+              competitorIdentifier: m.competitorProduct.identifier,
+              snapshots: combined.map((s) => ({
+                listingIdentifier: s.listingIdentifier,
+                fetchedOn: dayKey(s.fetchedAt),
+                sellingPrice: s.sellingPrice,
+                mrp: s.mrp,
+                rating: s.rating,
+                reviewCount: s.reviewCount,
+              })),
+            });
+      const compPrice = latest ? latest.sellingPriceMinor / 100 : null;
       return {
         id: m.competitorProduct.id,
         identifier: m.competitorProduct.identifier,
         marketplace: m.competitorProduct.marketplace,
         competitorTitle: m.competitorProduct.title,
-        competitorBrand: m.competitorBrand || m.competitorProduct.brand || 'Competitor',
+        competitorBrand: resolveCompetitorBrand({
+          mappedBrand: m.competitorBrand,
+          scrapedBrand: m.competitorProduct.brand,
+          scrapedTitle: m.competitorProduct.title,
+          ourBrand: product.brand,
+          skuId: product.sku,
+          competitorIdentifier: m.competitorProduct.identifier,
+          ourIdentifier: product.identifier,
+        }),
         latestPrice: latest ? latest.sellingPriceMinor / 100 : 0,
         latestMrp: latest ? latest.mrpMinor / 100 : 0,
         latestDiscountPct: latest ? latest.discountPct : 0,
@@ -88,6 +159,8 @@ export async function GET(
         latestReviewCount: latest ? latest.reviewCount : 0,
         latestAvailability: latest ? latest.availabilityStatus : 'IN_STOCK',
         latestSeller: latest ? latest.sellerName : null,
+        priceDelta: priceDelta(compPrice, ourPriceRupees),
+        series,
         history: compSnaps.map((cs) => ({
           date: new Date(cs.capturedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }),
           timestamp: cs.capturedAt,
@@ -100,8 +173,6 @@ export async function GET(
         })),
       };
     });
-
-    const latestOwn = product.snapshots[product.snapshots.length - 1];
 
     // Prefer live scraped star distribution if present, else compute from ingested reviews (never fabricate)
     let starCounts: Record<number, number> | null = latestOwn
@@ -158,6 +229,12 @@ export async function GET(
         },
         history: ownHistory,
         competitors: competitorHistories,
+        avgCompetitorPrice,
+        avgCompetitorDelta: priceDelta(avgCompetitorPrice, ourPriceRupees),
+        ourCriticalPct: criticalReviewPct(
+          latestOwn ? starPct(latestOwn.starDistributionJson, 1) : null,
+          latestOwn ? starPct(latestOwn.starDistributionJson, 2) : null
+        ),
         customerReviews: customerReviews.map((r) => ({
           id: r.id,
           rating: r.rating,

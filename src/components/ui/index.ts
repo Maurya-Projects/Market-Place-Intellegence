@@ -19,7 +19,7 @@ export type { SelectProps, SelectOption, SelectOptionGroup } from './Select';
 export { Menu, DropdownMenu, DropdownItem, DropdownItemGroup, DropdownItemCheckbox } from './Menu';
 export type { MenuProps } from './Menu';
 
-export { DataTable } from './Table';
+export { DataTable, ListPager } from './Table';
 export type { DataTableProps, TableCell, TableHeadCell, TableRow } from './Table';
 
 export { ScrollArea } from './ScrollArea';

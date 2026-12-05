@@ -30,6 +30,7 @@ interface CheckoutModalProps {
   onClose: () => void;
   onSuccess?: () => void;
   preselectedPackId?: string;
+  catalog?: 'packs' | 'plans';
 }
 
 export function CheckoutModal({
@@ -37,7 +38,9 @@ export function CheckoutModal({
   onClose,
   onSuccess,
   preselectedPackId,
+  catalog = 'packs',
 }: CheckoutModalProps) {
+  const isPlanCatalog = catalog === 'plans';
   const [packs, setPacks] = useState<Pack[]>([]);
   const [selectedPackId, setSelectedPackId] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
@@ -58,21 +61,22 @@ export function CheckoutModal({
       setError(null);
       setPaidOrderId(null);
 
-      // Fetch credit packs and user session for billing prefill
-      Promise.all([fetch('/api/v1/billing/credit-packs'), fetch('/api/v1/auth/me')])
+      setLoading(true);
+      const catalogUrl = isPlanCatalog ? '/api/v1/billing/plans' : '/api/v1/billing/credit-packs';
+      Promise.all([fetch(catalogUrl), fetch('/api/v1/auth/me')])
         .then(async ([packsRes, authRes]) => {
           const packsJson = await packsRes.json();
           const authJson = await authRes.json();
 
           if (packsJson.data) {
             setPacks(packsJson.data);
-            if (preselectedPackId) {
-              setSelectedPackId(preselectedPackId);
-            } else if (packsJson.data.length > 1) {
-              setSelectedPackId(packsJson.data[1].id); // Default to Basic
-            } else if (packsJson.data.length > 0) {
-              setSelectedPackId(packsJson.data[0].id);
-            }
+            const preferred =
+              (preselectedPackId && packsJson.data.find((p: Pack) => p.id === preselectedPackId)?.id) ||
+              packsJson.data.find((p: Pack) => p.name.toLowerCase().includes(isPlanCatalog ? 'growth' : 'basic'))
+                ?.id ||
+              packsJson.data[Math.min(1, packsJson.data.length - 1)]?.id ||
+              '';
+            setSelectedPackId(preferred);
           }
 
           if (authJson.data?.user) {
@@ -83,7 +87,7 @@ export function CheckoutModal({
         })
         .catch(() => setLoading(false));
     }
-  }, [isOpen, preselectedPackId]);
+  }, [isOpen, preselectedPackId, isPlanCatalog]);
 
   const selectedPack = packs.find((p) => p.id === selectedPackId);
   const subtotalMinor = selectedPack ? selectedPack.priceMinor : 0;
@@ -102,7 +106,7 @@ export function CheckoutModal({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          packId: selectedPack.id,
+          ...(isPlanCatalog ? { planId: selectedPack.id } : { packId: selectedPack.id }),
           billingDetails: {
             name: billingName || 'Marketplace Seller',
             email: billingEmail || 'billing@example.com',
@@ -193,11 +197,19 @@ export function CheckoutModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={paymentSuccess ? 'Payment Successful & Credits Added' : 'Checkout & Add Fetch Credits'}
+      title={
+        paymentSuccess
+          ? 'Payment Successful & Credits Added'
+          : isPlanCatalog
+            ? 'Subscribe to a Monthly Plan'
+            : 'Checkout & Add Fetch Credits'
+      }
       description={
         paymentSuccess
           ? 'Your transaction has been cryptographically verified and posted to the ledger.'
-          : '100% transparent pricing. Purchased credit packs never expire. Failed fetches are never billed.'
+          : isPlanCatalog
+            ? 'Unlock higher limits, automated schedules, and extra workspaces. Bundled credits refresh each billing cycle.'
+            : '100% transparent pricing. Purchased credit packs never expire. Failed fetches are never billed.'
       }
       maxWidth="lg"
     >
@@ -241,12 +253,14 @@ export function CheckoutModal({
           {/* 1. Credit Pack Selection */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-              1. Select Credit Pack
+              {isPlanCatalog ? '1. Select Monthly Plan' : '1. Select Credit Pack'}
             </label>
             {loading ? (
-              <div className="p-4 text-center text-xs text-slate-400">Loading packs...</div>
+              <div className="p-4 text-center text-xs text-slate-400">
+                {isPlanCatalog ? 'Loading plans...' : 'Loading packs...'}
+              </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className={`grid grid-cols-1 gap-2.5 ${isPlanCatalog ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                 {packs.map((pack) => {
                   const isSelected = pack.id === selectedPackId;
                   return (
@@ -267,7 +281,9 @@ export function CheckoutModal({
                         <Badge variant="info" size="sm">
                           {pack.credits.toLocaleString()} Credits
                         </Badge>
-                        <span className="text-[11px] text-slate-500">{pack.effectiveRateFormatted}</span>
+                        {!isPlanCatalog && (
+                          <span className="text-[11px] text-slate-500">{pack.effectiveRateFormatted}</span>
+                        )}
                       </div>
                       <p className="text-[10px] text-slate-500 mt-1.5 line-clamp-1">{pack.description}</p>
                     </div>
@@ -365,8 +381,9 @@ export function CheckoutModal({
                 <>
                   <CreditCard className="w-4 h-4" />
                   <span>
-                    Pay ₹{(totalMinor / 100).toLocaleString('en-IN')} & Grant{' '}
-                    {selectedPack?.credits.toLocaleString()} Credits
+                    {isPlanCatalog
+                      ? `Subscribe ₹${(totalMinor / 100).toLocaleString('en-IN')}/mo`
+                      : `Pay ₹${(totalMinor / 100).toLocaleString('en-IN')} & Grant ${selectedPack?.credits.toLocaleString()} Credits`}
                   </span>
                 </>
               )}

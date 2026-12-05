@@ -1,13 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prisma } from '../src/lib/prisma.ts';
-import { computeNextRunAt, runScheduleNow } from '../src/lib/schedules/runner.ts';
+import {
+  computeNextRunAt,
+  failStaleRunningJobs,
+  runDueSchedules,
+  runScheduleNow,
+  SCHEDULE_AUTO_RUN,
+} from '../src/lib/schedules/runner.ts';
 
 test('computeNextRunAt advances 6h, daily, and weekly deterministically', () => {
   const base = new Date('2026-12-01T10:00:00Z');
   assert.equal(computeNextRunAt('6h', base).toISOString(), '2026-12-01T16:00:00.000Z');
   assert.equal(computeNextRunAt('daily', base).toISOString(), '2026-12-02T10:00:00.000Z');
   assert.equal(computeNextRunAt('weekly', base).toISOString(), '2026-12-08T10:00:00.000Z');
+});
+
+test('automatic due runs stay off and do not fetch', async () => {
+  assert.equal(SCHEDULE_AUTO_RUN, false);
+  assert.deepEqual(await runDueSchedules(), []);
 });
 
 test('runScheduleNow pauses on insufficient credits and cap exceeded without negative balance', async () => {
@@ -117,6 +128,64 @@ test('runScheduleNow pauses on insufficient credits and cap exceeded without neg
     assert.equal(updatedSched3?.creditsSpentThisMonth, 5);
     assert.equal(updatedSched3?.lastJobId, `job_sched_ok_${stamp}`);
     assert.ok(prod.id);
+
+    const clock = await prisma.scrapeSchedule.create({
+      data: {
+        workspaceId: ws.id,
+        createdBy: user.id,
+        name: 'Clock window',
+        frequency: 'daily',
+        marketplace: 'AMAZON_IN',
+        targetMode: 'own',
+        pincodesJson: JSON.stringify(['560001']),
+        scheduledTimesJson: JSON.stringify(['09:00']),
+        timezone: 'Asia/Kolkata',
+        includeReviews: false,
+        monthlyCreditCap: 500,
+        maxCreditsPerRun: 100000,
+        status: 'active',
+        nextRunAt: new Date('2026-10-14T00:00:00.000Z'),
+      },
+    });
+
+    const outside = await runScheduleNow(clock.id, ws.id, user.id, {
+      respectSchedule: true,
+      now: new Date('2026-10-13T03:45:00.000Z'),
+      queueJob: async () => {
+        throw new Error('clock window should not queue');
+      },
+    });
+    assert.equal(outside.ran, false);
+    assert.equal(outside.reason, 'notDue');
+
+    const inside = await runScheduleNow(clock.id, ws.id, user.id, {
+      respectSchedule: true,
+      now: new Date('2026-10-13T03:30:00.000Z'),
+      queueJob: async () => ({ id: `job_clock_${stamp}` }),
+    });
+    assert.equal(inside.ran, true);
+    assert.equal(inside.jobId, `job_clock_${stamp}`);
+
+    const manual = await runScheduleNow(clock.id, ws.id, user.id, {
+      now: new Date('2026-10-13T03:45:00.000Z'),
+      queueJob: async () => ({ id: `job_manual_${stamp}` }),
+    });
+    assert.equal(manual.ran, true);
+
+    const stale = await prisma.scrapeJob.create({
+      data: {
+        id: `job_stale_${stamp}`,
+        workspaceId: ws.id,
+        createdBy: user.id,
+        status: 'running',
+        startedAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
+        creditsEstimated: 0,
+      },
+    });
+    const closed = await failStaleRunningJobs(new Date(), ws.id);
+    assert.ok(closed >= 1);
+    const reloaded = await prisma.scrapeJob.findUnique({ where: { id: stale.id } });
+    assert.equal(reloaded?.status, 'failed');
   } finally {
     await prisma.workspace.delete({ where: { id: ws.id } });
     await prisma.$disconnect();

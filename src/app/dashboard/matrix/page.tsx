@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge, Select } from '@/components/ui';
+import { Badge, ListPager, Select } from '@/components/ui';
 import { SkuIntelligenceView } from '@/components/dashboard/SkuIntelligenceView';
 import {
   TrendingUp,
@@ -32,6 +32,9 @@ function PriceMatrixContent() {
 
   const [viewMode, setViewMode] = useState<MatrixViewMode>(initialTab);
   const [matrix, setMatrix] = useState<any[]>([]);
+  const [matrixPage, setMatrixPage] = useState<number>(1);
+  const [matrixTotal, setMatrixTotal] = useState<number>(0);
+  const pageSize = 25;
   const [pincodes, setPincodes] = useState<any[]>([]);
   const [pincodeOverview, setPincodeOverview] = useState<PortfolioInsightsResult | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -48,11 +51,14 @@ function PriceMatrixContent() {
       const url = new URL('/api/v1/pricing/matrix', window.location.origin);
       if (selectedPincode !== 'ALL') url.searchParams.set('pincode', selectedPincode);
       if (selectedMarketplace !== 'ALL') url.searchParams.set('marketplace', selectedMarketplace);
+      url.searchParams.set('page', String(matrixPage));
+      url.searchParams.set('limit', String(pageSize));
 
       const [mRes, pRes] = await Promise.all([fetch(url.toString()), fetch('/api/v1/pincodes')]);
       const [mJson, pJson] = await Promise.all([mRes.json(), pRes.json()]);
 
       setMatrix(mJson.data || []);
+      setMatrixTotal(mJson.meta?.total ?? 0);
       setPincodes(pJson.data || []);
     } catch (e) {
       console.error(e);
@@ -62,8 +68,9 @@ function PriceMatrixContent() {
   };
 
   useEffect(() => {
+    if (viewMode !== 'matrix') return;
     loadData();
-  }, [selectedPincode, selectedMarketplace]);
+  }, [selectedPincode, selectedMarketplace, matrixPage, viewMode]);
 
   useEffect(() => {
     if (viewMode !== 'pincodes') return;
@@ -139,33 +146,37 @@ function PriceMatrixContent() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mp-page-header">
           <div>
             <h1 className="mp-page-title">Price Intelligence Matrix</h1>
             <p className="mp-page-sub">
               Multi-pincode competitor price differences, regional spreads, BuyBox status, and SKU trajectories.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="mp-page-actions">
             <button
+              type="button"
               onClick={() => handleExport('csv')}
               disabled={exporting}
+              title={exporting ? 'Exporting...' : 'Export CSV'}
               className="mp-btn-ghost border border-[var(--mp-border)] bg-white"
             >
               <Download className="w-3.5 h-3.5 text-slate-500" />
               <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
             </button>
             <button
+              type="button"
               onClick={() => handleExport('xlsx')}
               disabled={exporting}
+              title="Export XLSX"
               className="mp-btn-ghost border border-[var(--mp-border)] bg-white"
             >
               <Download className="w-3.5 h-3.5 text-slate-500" />
               <span>Export XLSX</span>
             </button>
-            <Link href="/dashboard/fetch" className="mp-btn-primary">
+            <Link href="/dashboard/fetch" title="Run Scrape" className="mp-btn-primary">
               <Play className="w-3.5 h-3.5" />
               <span>Run Scrape</span>
             </Link>
@@ -173,33 +184,36 @@ function PriceMatrixContent() {
         </div>
 
         {/* View Mode Switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <div className="inline-flex flex-wrap p-1 bg-slate-100 rounded-lg border border-slate-200 gap-0.5">
+        <div className="grid gap-2 border-b border-slate-200 pb-3 min-w-0">
+          <div className="flex flex-wrap p-1 bg-slate-100 rounded-lg border border-slate-200 gap-0.5 min-w-0">
             <button
+              type="button"
               onClick={() => setViewMode('matrix')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
                 viewMode === 'matrix' ? 'bg-white text-[#0052CC] shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Layers className="w-3.5 h-3.5" />
+              <Layers className="w-3.5 h-3.5 shrink-0" />
               <span>Catalog Comparison Matrix</span>
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('pincodes')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
                 viewMode === 'pincodes' ? 'bg-white text-[#0052CC] shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <MapPin className="w-3.5 h-3.5" />
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
               <span>Pincode Comparison</span>
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('sku')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
                 viewMode === 'sku' ? 'bg-white text-[#0052CC] shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Sliders className="w-3.5 h-3.5" />
+              <Sliders className="w-3.5 h-3.5 shrink-0" />
               <span>SKU Pricing &amp; Sentiment History</span>
             </button>
           </div>
@@ -365,7 +379,10 @@ function PriceMatrixContent() {
                   </div>
                   <Select
                     value={selectedPincode}
-                    onChange={setSelectedPincode}
+                    onChange={(v) => {
+                      setSelectedPincode(v);
+                      setMatrixPage(1);
+                    }}
                     isSearchable
                     options={[
                       { label: 'All Indian Pincodes', value: 'ALL' },
@@ -378,7 +395,10 @@ function PriceMatrixContent() {
 
                   <Select
                     value={selectedMarketplace}
-                    onChange={setSelectedMarketplace}
+                    onChange={(v) => {
+                      setSelectedMarketplace(v);
+                      setMatrixPage(1);
+                    }}
                     options={[
                       { label: 'All Marketplaces', value: 'ALL' },
                       { label: 'Amazon India', value: 'AMAZON_IN' },
@@ -461,6 +481,28 @@ function PriceMatrixContent() {
                       </div>
 
                       <div className="flex items-center gap-4 text-xs shrink-0">
+                        {row.priceAlert && (
+                          <Badge
+                            variant={
+                              row.priceAlert === 'undercut'
+                                ? 'danger'
+                                : row.priceAlert === 'lowest'
+                                  ? 'success'
+                                  : row.priceAlert === 'matched'
+                                    ? 'warning'
+                                    : 'neutral'
+                            }
+                            size="sm"
+                          >
+                            {row.priceAlert === 'undercut'
+                              ? 'Undercut'
+                              : row.priceAlert === 'lowest'
+                                ? 'Lowest'
+                                : row.priceAlert === 'matched'
+                                  ? 'Matched'
+                                  : 'No price'}
+                          </Badge>
+                        )}
                         <div className="text-right">
                           <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Our Current Price</span>
                           <span className="text-base font-bold text-slate-900">
@@ -605,6 +647,12 @@ function PriceMatrixContent() {
                   </div>
                 ))
               )}
+              <ListPager
+                page={matrixPage}
+                total={matrixTotal}
+                limit={pageSize}
+                onSetPage={setMatrixPage}
+              />
             </div>
           </>
         )}

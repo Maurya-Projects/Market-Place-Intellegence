@@ -3,6 +3,7 @@ import Papa from 'papaparse';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { defaultScraperProvider } from '@/lib/scraper/adapter';
+import { lookupKnownCompetitorBrand } from '@/lib/marketplace/known-competitor-brands';
 import { hasPermission } from '@/lib/permissions';
 import { generateCsvString } from '@/lib/exports/csv';
 import { buildXlsxBuffer, parseXlsxRows } from '@/lib/exports/xlsx';
@@ -175,7 +176,8 @@ export async function POST(req: NextRequest) {
         const ourId = String(row.our_identifier || row.our_asin || row.our_fsn || row.our_sku || '').toUpperCase().trim();
         const compMarketplace = String(row.competitor_marketplace || row.marketplace || 'AMAZON_IN').toUpperCase().trim();
         const compId = String(row.competitor_identifier || row.competitor_asin || row.competitor_fsn || '').toUpperCase().trim();
-        const compBrand = String(row.competitor_brand || 'Competitor').trim();
+        const suppliedBrand = String(row.competitor_brand || '').trim();
+        const compBrand = suppliedBrand || lookupKnownCompetitorBrand(compId) || 'Competitor';
 
         if (!ourId || !compId) {
           invalidRows.push({ row: index + 1, error: 'Both our_identifier and competitor_identifier are required for mapping', data: row });
@@ -232,6 +234,19 @@ export async function POST(req: NextRequest) {
                 createdBy: auth.user.id,
               },
             });
+          }
+
+          const existingListing = await prisma.competitorMapping.findFirst({
+            where: {
+              workspaceId: auth.workspace.id,
+              competitorProductId: compProduct.id,
+              status: 'active',
+              NOT: { ourProductId: ourProduct.id },
+            },
+          });
+          if (existingListing) {
+            duplicateRows.push({ row: index + 1, error: 'Competitor listing is already mapped', data: row });
+            continue;
           }
 
           // Upsert mapping

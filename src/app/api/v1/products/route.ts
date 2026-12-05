@@ -10,6 +10,7 @@ import {
   validationErrorResponse,
   productCreateBodySchema,
 } from '@/lib/validation';
+import { listMeta, parseListQuery } from '@/lib/http/list-query';
 
 export async function GET(req: NextRequest) {
   try {
@@ -46,28 +47,32 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    const products = await prisma.product.findMany({
-      where,
-      include: {
-        snapshots: {
-          orderBy: { capturedAt: 'desc' },
-          take: 1,
-        },
-        asOwnMappings: {
-          include: {
-            competitorProduct: {
-              include: {
-                snapshots: {
-                  orderBy: { capturedAt: 'desc' },
-                  take: 1,
-                },
+    const { limit, offset, page } = parseListQuery(searchParams);
+    const requestId = crypto.randomUUID();
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        include: {
+          snapshots: {
+            orderBy: { capturedAt: 'desc' },
+            take: 1,
+          },
+          asOwnMappings: {
+            select: {
+              id: true,
+              competitorBrand: true,
+              competitorProduct: {
+                select: { identifier: true, brand: true },
               },
             },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit,
+      }),
+      prisma.product.count({ where }),
+    ]);
 
     return NextResponse.json({
       data: products.map((p) => {
@@ -97,18 +102,11 @@ export async function GET(req: NextRequest) {
               }
             : null,
           competitorsCount: p.asOwnMappings.length,
-          competitors: p.asOwnMappings.map((m) => ({
-            id: m.competitorProduct.id,
-            marketplace: m.competitorProduct.marketplace,
-            identifier: m.competitorProduct.identifier,
-            title: m.competitorProduct.title,
-            brand: m.competitorProduct.brand,
-            productType: m.competitorProduct.productType,
-          })),
+          asOwnMappings: p.asOwnMappings,
           createdAt: p.createdAt,
         };
       }),
-      meta: { requestId: crypto.randomUUID() },
+      meta: listMeta({ total, limit, offset, page, requestId }),
     });
   } catch (error: any) {
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });

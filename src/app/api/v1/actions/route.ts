@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { evaluateRulesForWorkspace } from '@/lib/actions/rules-engine';
+import { listMeta, parseListQuery } from '@/lib/http/list-query';
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,20 +20,27 @@ export async function GET(req: NextRequest) {
       where.status = status;
     }
 
-    const alerts = await prisma.alert.findMany({
-      where,
-      include: {
-        product: {
-          select: {
-            title: true,
-            identifier: true,
-            marketplace: true,
-            brand: true,
+    const { limit, offset, page } = parseListQuery(searchParams);
+    const requestId = crypto.randomUUID();
+    const [alerts, total] = await Promise.all([
+      prisma.alert.findMany({
+        where,
+        include: {
+          product: {
+            select: {
+              title: true,
+              identifier: true,
+              marketplace: true,
+              brand: true,
+            },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit,
+      }),
+      prisma.alert.count({ where }),
+    ]);
 
     return NextResponse.json({
       data: alerts.map((a) => ({
@@ -47,7 +55,7 @@ export async function GET(req: NextRequest) {
         product: a.product,
         createdAt: a.createdAt,
       })),
-      meta: { requestId: crypto.randomUUID() },
+      meta: listMeta({ total, limit, offset, page, requestId }),
     });
   } catch (error: any) {
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });

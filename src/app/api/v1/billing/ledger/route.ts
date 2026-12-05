@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { listMeta, parseListQuery } from '@/lib/http/list-query';
 
 export async function GET(req: NextRequest) {
   try {
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
     if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
 
     const searchParams = req.nextUrl.searchParams;
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '50')));
+    const { limit, offset, page } = parseListQuery(searchParams);
     const type = searchParams.get('type');
 
     const where: any = { workspaceId: auth.workspace.id };
@@ -16,15 +17,20 @@ export async function GET(req: NextRequest) {
       where.entryType = type.toLowerCase();
     }
 
-    const entries = await prisma.creditLedger.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      take: limit,
-    });
+    const requestId = crypto.randomUUID();
+    const [entries, total] = await Promise.all([
+      prisma.creditLedger.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit,
+      }),
+      prisma.creditLedger.count({ where }),
+    ]);
 
     return NextResponse.json({
       data: entries,
-      meta: { requestId: crypto.randomUUID() },
+      meta: listMeta({ total, limit, offset, page, requestId }),
     });
   } catch (error: any) {
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });

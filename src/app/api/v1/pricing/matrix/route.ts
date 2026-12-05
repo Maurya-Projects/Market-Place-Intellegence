@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { classifyPriceAlert, resolveCompetitorBrand } from '@/lib/marketplace/pricing-rules';
+import { listMeta, parseListQuery } from '@/lib/http/list-query';
 
 export async function GET(req: NextRequest) {
   try {
@@ -10,35 +12,54 @@ export async function GET(req: NextRequest) {
     const searchParams = req.nextUrl.searchParams;
     const pincode = searchParams.get('pincode');
     const marketplace = searchParams.get('marketplace');
+    const search = searchParams.get('search');
+    const { limit, offset, page } = parseListQuery(searchParams);
+    const snapshotFilter = pincode && pincode !== 'ALL' ? { pincode } : undefined;
+    const where: any = {
+      workspaceId: auth.workspace.id,
+      status: 'active',
+      productType: 'own',
+      ...(marketplace && marketplace !== 'ALL' ? { marketplace } : {}),
+    };
+    if (search) {
+      where.OR = [
+        { title: { contains: search } },
+        { identifier: { contains: search } },
+        { brand: { contains: search } },
+        { sku: { contains: search } },
+      ];
+    }
 
-    const products = await prisma.product.findMany({
-      where: {
-        workspaceId: auth.workspace.id,
-        status: 'active',
-        productType: 'own',
-        ...(marketplace && marketplace !== 'ALL' ? { marketplace } : {}),
-      },
-      include: {
-        snapshots: {
-          where: pincode && pincode !== 'ALL' ? { pincode } : undefined,
-          orderBy: { capturedAt: 'desc' },
-          take: 1,
-        },
-        asOwnMappings: {
-          include: {
-            competitorProduct: {
-              include: {
-                snapshots: {
-                  where: pincode && pincode !== 'ALL' ? { pincode } : undefined,
-                  orderBy: { capturedAt: 'desc' },
-                  take: 1,
+    const requestId = crypto.randomUUID();
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        include: {
+          snapshots: {
+            where: snapshotFilter,
+            orderBy: { capturedAt: 'desc' },
+            take: 1,
+          },
+          asOwnMappings: {
+            include: {
+              competitorProduct: {
+                include: {
+                  snapshots: {
+                    where: snapshotFilter,
+                    orderBy: { capturedAt: 'desc' },
+                    take: 1,
+                  },
                 },
               },
             },
           },
         },
-      },
-    });
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit,
+      }),
+      prisma.product.count({ where }),
+    ]);
 
     const matrix = products.map((ownProd) => {
       const ownSnap = ownProd.snapshots[0];
@@ -59,7 +80,15 @@ export async function GET(req: NextRequest) {
           mappingId: mapping.id,
           competitorId: compProd.id,
           competitorTitle: compProd.title,
-          competitorBrand: mapping.competitorBrand || compProd.brand,
+          competitorBrand: resolveCompetitorBrand({
+            mappedBrand: mapping.competitorBrand,
+            scrapedBrand: compProd.brand,
+            scrapedTitle: compProd.title,
+            ourBrand: ownProd.brand,
+            skuId: ownProd.sku,
+            competitorIdentifier: compProd.identifier,
+            ourIdentifier: ownProd.identifier,
+          }),
           competitorMarketplace: compProd.marketplace,
           competitorIdentifier: compProd.identifier,
           competitorPriceMinor: compSnap?.sellingPriceMinor ?? null,
@@ -93,13 +122,19 @@ export async function GET(req: NextRequest) {
         pincode: ownSnap?.pincode ?? '560001',
         lastFetched: ownSnap?.capturedAt ?? null,
         isFresh: ownSnap ? Date.now() - new Date(ownSnap.capturedAt).getTime() < 24 * 3600 * 1000 : false,
+        priceAlert: classifyPriceAlert({
+          ourPrice: ownSnap ? ownSnap.sellingPriceMinor / 100 : null,
+          competitorPrices: competitorComparisons.map((comp) =>
+            comp.competitorPriceMinor === null ? null : comp.competitorPriceMinor / 100
+          ),
+        }),
         competitors: competitorComparisons,
       };
     });
 
     return NextResponse.json({
       data: matrix,
-      meta: { requestId: crypto.randomUUID() },
+      meta: listMeta({ total, limit, offset, page, requestId }),
     });
   } catch (error: any) {
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });

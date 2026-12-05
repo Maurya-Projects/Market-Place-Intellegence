@@ -101,6 +101,8 @@ model Product {
   asCompMappings CompetitorMapping[] @relation("CompProduct")
 
   @@unique([workspaceId, marketplace, identifier])
+  @@index([workspaceId, status, createdAt])
+  @@index([workspaceId, productType, status])
 }
 
 model CompetitorMapping {
@@ -118,6 +120,8 @@ model CompetitorMapping {
   competitorProduct   Product   @relation("CompProduct", fields: [competitorProductId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, ourProductId, competitorProductId])
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, competitorProductId, status])
 }
 
 model Pincode {
@@ -190,6 +194,8 @@ model CustomerReview {
   product           Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, marketplace, reviewIdentifier])
+  @@index([workspaceId, reviewDate])
+  @@index([workspaceId, productId, reviewDate])
 }
 
 // ----------------------------------------------------
@@ -388,6 +394,8 @@ model Invoice {
 
   workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, issuedAt])
 }
 
 model Refund {
@@ -463,6 +471,9 @@ model ScrapeJob {
   workspace            Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   quote                Quote?             @relation(fields: [quoteId], references: [id])
   items                ScrapeJobItem[]
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, status, startedAt])
 }
 
 model ScrapeJobItem {
@@ -522,6 +533,8 @@ model Alert {
 
   workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   product           Product?  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, createdAt])
 }
 
 model AuditLog {
@@ -553,7 +566,10 @@ model ScrapeSchedule {
   includeReviews         Boolean   @default(false)
   selectedAttributesJson String?   @db.Text
   monthlyCreditCap       Int       @default(5000)
+  maxCreditsPerRun       Int       @default(100000)
   creditsSpentThisMonth  Int       @default(0)
+  scheduledTimesJson     String    @default("[]") @db.Text
+  timezone               String    @default("Asia/Kolkata") @db.VarChar(64)
   status                 String    @default("active") @db.VarChar(32) // "active" | "paused" | "paused_insufficient_credits" | "paused_cap_reached"
   nextRunAt              DateTime
   lastRunAt              DateTime?

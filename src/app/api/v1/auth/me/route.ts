@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
+import { getOwnedWorkspaceQuota } from '@/lib/permissions';
 
 export async function GET(req: NextRequest) {
   try {
@@ -10,6 +11,8 @@ export async function GET(req: NextRequest) {
         { status: 401 }
       );
     }
+
+    const workspaceQuota = await getOwnedWorkspaceQuota(auth.user.id, auth.user.role);
 
     return NextResponse.json({
       data: {
@@ -24,6 +27,7 @@ export async function GET(req: NextRequest) {
           reservedCredits: auth.workspace.wallet?.reservedCredits ?? 0,
         },
         allWorkspaces: auth.allWorkspaces,
+        workspaceQuota,
       },
       meta: { requestId: crypto.randomUUID() },
     });

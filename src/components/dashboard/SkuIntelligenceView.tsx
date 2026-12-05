@@ -205,7 +205,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
   // Load database products
   const loadDbProducts = async () => {
     try {
-      const res = await fetch('/api/v1/products?productType=own&status=active');
+      const res = await fetch('/api/v1/products?productType=own&status=active&limit=100');
       const json = await res.json();
       setDbProducts(json.data || []);
     } catch (e) {
@@ -392,6 +392,38 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
 
     const ownSnaps = dbHistoryData?.history || [];
     const compSnaps = selectedCompetitor?.history || [];
+    const series = selectedCompetitor?.series as
+      | Array<{
+          date: string;
+          ourRating: number | null;
+          competitorRating: number | null;
+          ourReviews: number | null;
+          competitorReviews: number | null;
+          delta: number | null;
+        }>
+      | undefined;
+    if (series && series.length > 0) {
+      return series.map((point) => ({
+        date: point.date,
+        ourR: point.ourRating !== null && point.ourRating !== undefined ? `${point.ourRating} ★` : '—',
+        compR:
+          point.competitorRating !== null && point.competitorRating !== undefined
+            ? `${point.competitorRating} ★`
+            : '—',
+        gap:
+          point.ourRating !== null &&
+          point.ourRating !== undefined &&
+          point.competitorRating !== null &&
+          point.competitorRating !== undefined
+            ? `${point.competitorRating - point.ourRating >= 0 ? '+' : ''}${(point.competitorRating - point.ourRating).toFixed(1)} ★`
+            : '—',
+        revs: point.ourReviews ?? point.competitorReviews ?? ourReviewCount,
+        fiveStar: `${ourStars[5]}%`,
+        crit: `${ourCritical}%`,
+        title: selectedCompetitor?.competitorTitle || selectedCompetitor?.competitorBrand || currentProduct.title,
+        status: point.ourRating === null && point.competitorRating === null ? 'NO SNAPSHOT' : 'RECORDED',
+      }));
+    }
 
     if (ownSnaps.length === 0) {
       if (ourPrice) {
@@ -539,11 +571,11 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
   };
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* 1. Header with Tab Switcher (Images 1 & 2) */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="mp-page-header">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+          <h1 className="mp-page-title">
             {activeTab === 'pricing'
               ? 'SKU Pricing History'
               : activeTab === 'reviews'
@@ -560,7 +592,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
         </div>
 
         {/* View Switcher Pills */}
-        <div className="inline-flex flex-wrap p-1 bg-slate-200/70 rounded-lg border border-slate-300/80 shadow-2xs self-start md:self-auto gap-0.5">
+        <div className="mp-page-actions p-1 bg-slate-200/70 rounded-lg border border-slate-300/80 shadow-2xs">
           <button
             onClick={() => setActiveTab('pricing')}
             className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 ${
@@ -598,8 +630,8 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
       </div>
 
       {/* 2. Top Filter Bar (Images 1 & 2) */}
-      <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs min-w-0">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0 w-full xl:w-auto">
           {/* Marketplace toggle pills */}
           <div className="inline-flex bg-slate-100 p-0.5 rounded-md border border-slate-200">
             <button
@@ -637,7 +669,7 @@ export function SkuIntelligenceView({ initialProductId }: SkuIntelligenceViewPro
 
           {/* Searchable Product Dropdown (Supports Benchmark Dataset + User Workspace DB Catalog) */}
           <Select
-            className="min-w-[260px] max-w-md"
+            className="min-w-0 w-full max-w-full sm:max-w-md"
             value={selectedProductId}
             onChange={setSelectedProductId}
             isSearchable

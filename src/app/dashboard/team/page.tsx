@@ -678,7 +678,7 @@ export default function TeamManagementPage() {
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
-        preselectedPackId="growth"
+        catalog="plans"
       />
     </AppShell>
   );

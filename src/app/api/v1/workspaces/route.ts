@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthContext, createSessionToken, TOKEN_COOKIE_NAME } from '@/lib/auth';
+import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getOwnedWorkspaceQuota } from '@/lib/permissions';
 import {
   parseJsonBody,
   ValidationError,
@@ -25,6 +26,21 @@ export async function POST(req: NextRequest) {
     const auth = await getAuthContext(req);
     if (!auth) {
       return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
+    }
+
+    const quota = await getOwnedWorkspaceQuota(auth.user.id, auth.user.role);
+    if (!quota.canCreate) {
+      return NextResponse.json(
+        {
+          error: {
+            code: 'WORKSPACE_LIMIT',
+            message: quota.isFree
+              ? 'Free plans include one workspace. Upgrade to create another.'
+              : `Your plan allows ${quota.limit} workspace${quota.limit === 1 ? '' : 's'}. Upgrade to add another.`,
+          },
+        },
+        { status: 403 }
+      );
     }
 
     const { name } = await parseJsonBody(req, workspaceCreateBodySchema);

@@ -10,7 +10,7 @@ import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F4F5F7]" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-[#F4F5F7]" />}>
       <LoginForm />
     </Suspense>
   );
@@ -52,7 +52,7 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F5F7] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
+    <div className="min-h-dvh bg-[#F4F5F7] grid content-center py-8 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <div className="flex justify-center mb-4">
           <BrandLogo size="lg" href="/" />

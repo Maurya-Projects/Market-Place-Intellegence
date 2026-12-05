@@ -40,5 +40,5 @@ Citations: `prisma/schema.prisma` `model Workspace`, `src/app/api/v1/workspaces/
 
 | Surface | Role |
 |---|---|
-| Workspaces/team API | CRUD/switch |
+| Workspaces/team API | CRUD/switch; owner DELETE `/api/v1/workspaces/[id]` |
 | Auth context | resolve active |

@@ -9,33 +9,25 @@ import {
   validationErrorResponse,
   scrapeJobCreateBodySchema,
 } from '@/lib/validation';
+import { listMeta, parseListQuery } from '@/lib/http/list-query';
 
 export async function GET(req: NextRequest) {
   try {
     const auth = await getAuthContext(req);
     if (!auth) return NextResponse.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 });
 
-    const searchParams = req.nextUrl.searchParams;
-    const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '20')));
-
-    const jobs = await prisma.scrapeJob.findMany({
-      where: { workspaceId: auth.workspace.id },
-      include: {
-        items: {
-          select: {
-            id: true,
-            status: true,
-            marketplace: true,
-            identifier: true,
-            pincode: true,
-            creditsSettled: true,
-            errorCode: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
-    });
+    const { limit, offset, page } = parseListQuery(req.nextUrl.searchParams);
+    const where = { workspaceId: auth.workspace.id };
+    const requestId = crypto.randomUUID();
+    const [jobs, total] = await Promise.all([
+      prisma.scrapeJob.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit,
+      }),
+      prisma.scrapeJob.count({ where }),
+    ]);
 
     return NextResponse.json({
       data: jobs.map((j) => ({
@@ -52,15 +44,8 @@ export async function GET(req: NextRequest) {
         startedAt: j.startedAt,
         completedAt: j.completedAt,
         createdAt: j.createdAt,
-        itemsSummary: j.items.map((it) => ({
-          marketplace: it.marketplace,
-          identifier: it.identifier,
-          pincode: it.pincode,
-          status: it.status,
-          creditsSettled: it.creditsSettled,
-        })),
       })),
-      meta: { requestId: crypto.randomUUID() },
+      meta: listMeta({ total, limit, offset, page, requestId }),
     });
   } catch (error: any) {
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });

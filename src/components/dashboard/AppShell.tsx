@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Package,
   TrendingUp,
-  TrendingDown,
   Zap,
   Clock,
   MessageSquare,
@@ -16,11 +15,9 @@ import {
   ShieldAlert,
   ChevronDown,
   LogOut,
-  RefreshCw,
   Coins,
   Menu as MenuIcon,
   X,
-  ExternalLink,
   Sparkles,
   Users,
   Edit2,
@@ -29,28 +26,38 @@ import {
   Check,
   AlertTriangle,
   Calendar,
+  Lock,
 } from '@/components/ui/icons';
 import { CheckoutModal } from '../billing/CheckoutModal';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { Modal, Menu, DropdownItem, DropdownItemGroup } from '@/components/ui';
+import { workspaceRoleLabel } from '@/lib/workspace-quota';
+import { installApiCache } from '@/lib/http/api-cache';
 
 interface AppShellProps {
   children: React.ReactNode;
 }
 
 export function AppShell({ children }: AppShellProps) {
+  installApiCache();
   const pathname = usePathname();
   const router = useRouter();
 
   const [user, setUser] = useState<any>(null);
   const [workspace, setWorkspace] = useState<any>(null);
   const [allWorkspaces, setAllWorkspaces] = useState<any[]>([]);
+  const [workspaceQuota, setWorkspaceQuota] = useState<{
+    canCreate: boolean;
+    isFree: boolean;
+    limit: number;
+    ownedCount: number;
+  }>({ canCreate: false, isFree: true, limit: 1, ownedCount: 0 });
   const [loading, setLoading] = useState<boolean>(true);
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState<boolean>(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState<boolean>(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
 
-  // Workspace Rename & Creation
   const [isRenameModalOpen, setIsRenameModalOpen] = useState<boolean>(false);
   const [newWsName, setNewWsName] = useState<string>('');
   const [renamingWs, setRenamingWs] = useState<boolean>(false);
@@ -74,6 +81,9 @@ export function AppShell({ children }: AppShellProps) {
         setWorkspace(json.data.workspace);
         setAllWorkspaces(json.data.allWorkspaces || []);
         setNewWsName(json.data.workspace?.name || '');
+        if (json.data.workspaceQuota) {
+          setWorkspaceQuota(json.data.workspaceQuota);
+        }
       }
     } catch (err) {
       console.error(err);
@@ -86,12 +96,25 @@ export function AppShell({ children }: AppShellProps) {
     fetchSession();
   }, []);
 
+  useEffect(() => {
+    const html = document.documentElement;
+    const previousHtmlOverflow = html.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    html.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      html.style.overflow = previousHtmlOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, []);
+
   const handleLogout = async () => {
     await fetch('/api/v1/auth/logout', { method: 'POST' });
     router.push('/login');
   };
 
   const handleSwitchWorkspace = async (workspaceId: string) => {
+    setWorkspaceMenuOpen(false);
     setProfileMenuOpen(false);
     await fetch('/api/v1/workspaces/switch', {
       method: 'POST',
@@ -99,6 +122,20 @@ export function AppShell({ children }: AppShellProps) {
       body: JSON.stringify({ workspaceId }),
     });
     window.location.reload();
+  };
+
+  const openCreateWorkspace = () => {
+    if (!workspaceQuota.canCreate) {
+      setWorkspaceMenuOpen(false);
+      setProfileMenuOpen(false);
+      router.push('/dashboard/billing');
+      return;
+    }
+    setCreateWsName('');
+    setCreateWsError(null);
+    setWorkspaceMenuOpen(false);
+    setProfileMenuOpen(false);
+    setIsCreateWsModalOpen(true);
   };
 
   const handleRenameWorkspace = async (e: React.FormEvent) => {
@@ -140,7 +177,6 @@ export function AppShell({ children }: AppShellProps) {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error?.message || 'Failed to create workspace');
 
-      // Auto-switch to the newly created workspace
       await handleSwitchWorkspace(json.data.id);
     } catch (err: any) {
       setCreateWsError(err.message);
@@ -178,38 +214,99 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   const availableCredits = workspace?.availableCredits ?? 0;
+  const activeRoleLabel = workspaceRoleLabel(workspace?.role || 'viewer');
+  const canCreateWorkspace = workspaceQuota.canCreate;
+  const createLimitHint = workspaceQuota.isFree
+    ? 'Free plan includes 1 workspace. Upgrade to add another.'
+    : `Plan limit reached (${workspaceQuota.ownedCount}/${workspaceQuota.limit}). Upgrade to add another.`;
+
+  const workspaceSwitcherItems = (
+    <DropdownItemGroup title="Workspaces">
+      {allWorkspaces.map((ws) => (
+        <DropdownItem
+          key={ws.id}
+          elemBefore={ws.id === workspace?.id ? <Check className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
+          elemAfter={
+            <span className="text-[10px] font-semibold text-[var(--mp-ink-subtle)]">
+              {workspaceRoleLabel(ws.role)}
+            </span>
+          }
+          description={`${ws.availableCredits.toLocaleString()} credits`}
+          onClick={() => handleSwitchWorkspace(ws.id)}
+        >
+          {ws.name}
+        </DropdownItem>
+      ))}
+      <DropdownItem
+        elemBefore={canCreateWorkspace ? <Plus className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+        isDisabled={!canCreateWorkspace}
+        description={!canCreateWorkspace ? createLimitHint : 'New catalog, wallet, and team'}
+        onClick={openCreateWorkspace}
+      >
+        Create new workspace
+      </DropdownItem>
+      {!canCreateWorkspace ? (
+        <DropdownItem
+          elemBefore={<CreditCard className="w-4 h-4" />}
+          href="/dashboard/billing"
+          onClick={() => {
+            setWorkspaceMenuOpen(false);
+            setProfileMenuOpen(false);
+          }}
+        >
+          Upgrade plan
+        </DropdownItem>
+      ) : null}
+    </DropdownItemGroup>
+  );
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Top Header */}
-      <header className="h-14 bg-white/90 backdrop-blur-md border-b border-[var(--mp-border)] px-4 flex items-center justify-between sticky top-0 z-40 overflow-visible">
-        <div className="flex items-center gap-3">
+    <div className="fixed inset-0 h-dvh overflow-hidden grid grid-rows-[3.5rem_minmax(0,1fr)]">
+      <header className="h-14 bg-white/90 backdrop-blur-md border-b border-[var(--mp-border)] px-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 z-40">
+        <div className="flex items-center gap-3 min-w-0">
           <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 rounded-[var(--mp-radius)] text-[var(--mp-ink-muted)] hover:text-[var(--mp-ink)] hover:bg-[var(--mp-border-subtle)] lg:hidden"
+            type="button"
+            onClick={() => setMobileNavOpen((open) => !open)}
+            aria-label={mobileNavOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={mobileNavOpen}
+            className="p-1.5 rounded-[var(--mp-radius)] text-[var(--mp-ink-muted)] hover:text-[var(--mp-ink)] hover:bg-[var(--mp-border-subtle)] sm:hidden"
           >
-            {sidebarOpen ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}
+            {mobileNavOpen ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}
           </button>
 
           <div className="mr-1">
             <BrandLogo size="sm" href="/dashboard" />
           </div>
 
-          <button
-            type="button"
-            onClick={() => setProfileMenuOpen(true)}
-            className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--mp-radius)] text-[13px] text-[var(--mp-ink)] hover:bg-[var(--mp-border-subtle)] transition-colors"
-            title="Workspace & account"
-          >
-            <Building2 className="w-3.5 h-3.5 text-[var(--mp-brand)]" />
-            <span className="font-semibold max-w-[160px] truncate">
-              {workspace?.name || 'Workspace'}
-            </span>
-            <span className="text-[11px] font-medium text-[var(--mp-ink-subtle)] capitalize">
-              {workspace?.role || 'admin'}
-            </span>
-            <ChevronDown className="w-3 h-3 text-[var(--mp-ink-subtle)]" />
-          </button>
+          {!loading && (
+            <Menu
+              isOpen={workspaceMenuOpen}
+              onOpenChange={({ isOpen }) => setWorkspaceMenuOpen(isOpen)}
+              placement="bottom-start"
+              menuClassName="w-72 shadow-float"
+              trigger={({ onClick, isOpen }) => (
+                <button
+                  type="button"
+                  onClick={onClick}
+                  aria-expanded={isOpen}
+                  aria-haspopup="menu"
+                  title="Switch workspace"
+                  className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--mp-radius)] text-[13px] text-[var(--mp-ink)] hover:bg-[var(--mp-border-subtle)] transition-colors"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-[var(--mp-brand)]" />
+                  <span className="font-semibold max-w-[160px] truncate">
+                    {workspace?.name || 'Workspace'}
+                  </span>
+                  <span className="text-[11px] font-medium text-[var(--mp-ink-subtle)]">
+                    {activeRoleLabel}
+                  </span>
+                  <ChevronDown className="w-3 h-3 text-[var(--mp-ink-subtle)]" />
+                </button>
+              )}
+            >
+              {workspaceSwitcherItems}
+            </Menu>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -287,12 +384,10 @@ export function AppShell({ children }: AppShellProps) {
                 </DropdownItem>
               ))}
               <DropdownItem
-                elemBefore={<Plus className="w-4 h-4" />}
-                onClick={() => {
-                  setCreateWsName('');
-                  setProfileMenuOpen(false);
-                  setIsCreateWsModalOpen(true);
-                }}
+                elemBefore={canCreateWorkspace ? <Plus className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                isDisabled={!canCreateWorkspace}
+                description={!canCreateWorkspace ? createLimitHint : undefined}
+                onClick={openCreateWorkspace}
               >
                 Create new workspace
               </DropdownItem>
@@ -331,51 +426,60 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </header>
 
-      {/* Main Body */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar */}
-        <aside
-          className={`${
-            sidebarOpen ? 'w-56' : 'w-0 -translate-x-full lg:w-56 lg:translate-x-0'
-          } bg-white/80 border-r border-[var(--mp-border)] transition-all duration-200 ease-in-out shrink-0 flex flex-col z-20`}
-        >
-          <div className="p-3 flex-1 overflow-y-auto space-y-5">
-            {navGroups.map((group) => (
-              <div key={group.category} className="space-y-0.5">
-                <div className="mp-section-label py-1.5">{group.category}</div>
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname?.startsWith(item.href));
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`mp-nav-item ${isActive ? 'mp-nav-item-active' : ''}`}
-                    >
-                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[var(--mp-brand)]' : 'text-[var(--mp-ink-subtle)]'}`} />
-                      <span className="truncate">{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+      <div className="min-h-0 grid grid-cols-1 sm:grid-cols-[14rem_minmax(0,1fr)]">
+        {mobileNavOpen ? (
+          <button
+            type="button"
+            aria-label="Close navigation"
+            className="fixed inset-0 top-14 z-20 bg-slate-900/30 sm:hidden"
+            onClick={() => setMobileNavOpen(false)}
+          />
+        ) : null}
 
-          <div className="p-3 border-t border-[var(--mp-border-subtle)] text-[12px] text-[var(--mp-ink-muted)]">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-[var(--mp-ink)]">Marketplaces</span>
-              <span className="text-[11px] font-medium text-[var(--mp-ink-subtle)]">India</span>
+        <aside
+          className={`bg-white/90 border-r border-[var(--mp-border)] overflow-hidden sm:static sm:translate-x-0 max-sm:fixed max-sm:top-14 max-sm:bottom-0 max-sm:left-0 max-sm:z-30 max-sm:w-56 max-sm:transition-transform max-sm:duration-200 ${
+            mobileNavOpen ? 'translate-x-0' : '-translate-x-full sm:translate-x-0'
+          }`}
+        >
+          <div className="h-full grid grid-rows-[minmax(0,1fr)_auto]">
+            <nav className="min-h-0 overflow-y-auto overflow-x-hidden p-3 space-y-5" aria-label="Workspace">
+              {navGroups.map((group) => (
+                <div key={group.category} className="space-y-0.5">
+                  <div className="mp-section-label py-1.5">{group.category}</div>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname?.startsWith(item.href));
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileNavOpen(false)}
+                        className={`mp-nav-item ${isActive ? 'mp-nav-item-active' : ''}`}
+                      >
+                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[var(--mp-brand)]' : 'text-[var(--mp-ink-subtle)]'}`} />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ))}
+            </nav>
+
+            <div className="p-3 border-t border-[var(--mp-border-subtle)] text-[12px] text-[var(--mp-ink-muted)]">
+              <div className="grid grid-cols-[1fr_auto] items-center gap-2">
+                <span className="font-medium text-[var(--mp-ink)]">Marketplaces</span>
+                <span className="text-[11px] font-medium text-[var(--mp-ink-subtle)]">India</span>
+              </div>
+              <p className="mt-1 text-[11px] text-[var(--mp-ink-subtle)]">Amazon India · Flipkart</p>
             </div>
-            <p className="mt-1 text-[11px] text-[var(--mp-ink-subtle)]">Amazon India · Flipkart</p>
           </div>
         </aside>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto">{children}</div>
+        <main className="ak-scroll min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 lg:p-8">
+          {children}
         </main>
       </div>
 
-      {/* Checkout Modal */}
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
@@ -384,7 +488,6 @@ export function AppShell({ children }: AppShellProps) {
         }}
       />
 
-      {/* Rename Workspace Modal */}
       <Modal
         isOpen={isRenameModalOpen}
         onClose={() => {
@@ -430,7 +533,6 @@ export function AppShell({ children }: AppShellProps) {
         </form>
       </Modal>
 
-      {/* Create New Workspace Modal */}
       <Modal
         isOpen={isCreateWsModalOpen}
         onClose={() => {
@@ -478,4 +580,3 @@ export function AppShell({ children }: AppShellProps) {
     </div>
   );
 }
-

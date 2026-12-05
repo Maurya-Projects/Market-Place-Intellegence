@@ -23,6 +23,10 @@
 }
 
 @layer base {
+  html {
+    overflow-x: hidden;
+  }
+
   body {
     color: var(--mp-ink);
     background-color: var(--mp-bg);
@@ -66,8 +70,28 @@
     @apply inline-flex items-center justify-center gap-1.5 rounded-[var(--mp-radius)] px-3 py-2 text-xs font-semibold text-[var(--mp-ink-muted)] transition-colors hover:bg-[var(--mp-border-subtle)] hover:text-[var(--mp-ink)];
   }
 
+  .mp-page-header {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 sm:gap-x-4 min-w-0;
+  }
+
+  .mp-page-header > :first-child {
+    @apply min-w-0;
+  }
+
+  .mp-page-actions {
+    @apply flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 min-w-0 max-lg:max-w-[12.5rem];
+  }
+
+  .mp-page-actions > :is(a, button):has(svg):not([aria-haspopup]) {
+    @apply max-lg:min-h-9 max-lg:min-w-9;
+  }
+
+  .mp-page-actions > :is(a, button):has(svg):not([aria-haspopup]) > span {
+    @apply max-lg:sr-only;
+  }
+
   .mp-page-title {
-    @apply text-[1.375rem] font-semibold leading-tight text-[var(--mp-ink)];
+    @apply text-[1.125rem] sm:text-[1.375rem] font-semibold leading-tight text-[var(--mp-ink)];
   }
 
   .mp-page-sub {

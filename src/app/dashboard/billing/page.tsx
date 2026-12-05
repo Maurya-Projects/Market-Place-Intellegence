@@ -20,6 +20,7 @@ import {
 export default function BillingPage() {
   const [wallet, setWallet] = useState<any>(null);
   const [packs, setPacks] = useState<any[]>([]);
+  const [plans, setPlans] = useState<any[]>([]);
   const [ledger, setLedger] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -28,27 +29,31 @@ export default function BillingPage() {
   // Checkout modal
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
   const [selectedPackId, setSelectedPackId] = useState<string | undefined>();
+  const [checkoutCatalog, setCheckoutCatalog] = useState<'packs' | 'plans'>('packs');
   const [exporting, setExporting] = useState<boolean>(false);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [wRes, pRes, lRes, iRes] = await Promise.all([
+      const [wRes, pRes, planRes, lRes, iRes] = await Promise.all([
         fetch('/api/v1/billing/wallet'),
         fetch('/api/v1/billing/credit-packs'),
+        fetch('/api/v1/billing/plans'),
         fetch('/api/v1/billing/ledger?limit=100'),
         fetch('/api/v1/billing/invoices'),
       ]);
 
-      const [wJson, pJson, lJson, iJson] = await Promise.all([
+      const [wJson, pJson, planJson, lJson, iJson] = await Promise.all([
         wRes.json(),
         pRes.json(),
+        planRes.json(),
         lRes.json(),
         iRes.json(),
       ]);
 
       setWallet(wJson.data);
       setPacks(pJson.data || []);
+      setPlans(planJson.data || []);
       setLedger(lJson.data || []);
       setInvoices(iJson.data || []);
     } catch (e) {
@@ -62,7 +67,8 @@ export default function BillingPage() {
     loadData();
   }, []);
 
-  const handleOpenBuy = (packId?: string) => {
+  const handleOpenBuy = (packId?: string, catalog: 'packs' | 'plans' = 'packs') => {
+    setCheckoutCatalog(catalog);
     setSelectedPackId(packId);
     setIsCheckoutOpen(true);
   };
@@ -286,106 +292,61 @@ export default function BillingPage() {
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-xs space-y-3">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <span className="font-bold text-base text-slate-900 block">Starter Plan</span>
-                      <span className="text-slate-500 text-xs">For independent D2C sellers</span>
+                {plans.map((plan) => {
+                  const name = String(plan.name || '');
+                  const isGrowth = name.toLowerCase().includes('growth');
+                  const blurb = name.toLowerCase().includes('starter')
+                    ? 'For independent D2C sellers'
+                    : name.toLowerCase().includes('agency')
+                      ? 'Agencies managing client brands'
+                      : isGrowth
+                        ? 'Growing brands & teams'
+                        : 'Monthly subscription';
+                  const features: string[] = Array.isArray(plan.features) && plan.features.length
+                    ? plan.features
+                    : [`${(plan.credits || 0).toLocaleString()} monthly credits included`];
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`bg-white p-5 rounded-lg shadow-xs space-y-3 relative ${
+                        isGrowth ? 'border-2 border-[#0052CC]' : 'border border-slate-200'
+                      }`}
+                    >
+                      {isGrowth && (
+                        <div className="absolute -top-2.5 right-4 bg-[#0052CC] text-white font-bold text-[10px] uppercase px-2 py-0.5 rounded">
+                          Popular
+                        </div>
+                      )}
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <span className="font-bold text-base text-slate-900 block">{name} Plan</span>
+                          <span className="text-slate-500 text-xs">{blurb}</span>
+                        </div>
+                        <span className={`text-lg font-bold ${isGrowth ? 'text-[#0052CC]' : 'text-slate-900'}`}>
+                          {plan.priceFormatted}
+                        </span>
+                      </div>
+                      <div className="pt-2 border-t border-slate-100 space-y-1.5 text-slate-600">
+                        {features.map((feat) => (
+                          <div key={feat} className="flex items-center gap-2">
+                            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <span>{feat}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <button
+                        onClick={() => handleOpenBuy(plan.id, 'plans')}
+                        className={`w-full py-2 font-semibold rounded transition-colors ${
+                          isGrowth
+                            ? 'bg-[#0052CC] hover:bg-[#0747A6] text-white shadow-xs'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                        }`}
+                      >
+                        {isGrowth ? `Subscribe to ${name}` : `Select ${name}`}
+                      </button>
                     </div>
-                    <span className="text-lg font-bold text-slate-900">₹1,499/mo</span>
-                  </div>
-                  <div className="pt-2 border-t border-slate-100 space-y-1.5 text-slate-600">
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>1,000 monthly credits included</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>1 Workspace & 1 Pincode</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>72-hour automated schedule</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleOpenBuy()}
-                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 font-semibold text-slate-800 rounded transition-colors"
-                  >
-                    Select Starter
-                  </button>
-                </div>
-
-                <div className="bg-white p-5 rounded-lg border-2 border-[#0052CC] shadow-xs space-y-3 relative">
-                  <div className="absolute -top-2.5 right-4 bg-[#0052CC] text-white font-bold text-[10px] uppercase px-2 py-0.5 rounded">
-                    Popular
-                  </div>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <span className="font-bold text-base text-slate-900 block">Growth Plan</span>
-                      <span className="text-slate-500 text-xs">Growing brands & teams</span>
-                    </div>
-                    <span className="text-lg font-bold text-[#0052CC]">₹4,999/mo</span>
-                  </div>
-                  <div className="pt-2 border-t border-slate-100 space-y-1.5 text-slate-600">
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>5,000 monthly credits included</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>3 Indian Pincodes</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Daily 24-hr automated schedule</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Action Center & Email alerts</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleOpenBuy()}
-                    className="w-full py-2 bg-[#0052CC] hover:bg-[#0747A6] font-semibold text-white rounded transition-colors shadow-xs"
-                  >
-                    Subscribe to Growth
-                  </button>
-                </div>
-
-                <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-xs space-y-3">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <span className="font-bold text-base text-slate-900 block">Agency Plan</span>
-                      <span className="text-slate-500 text-xs">Agencies managing client brands</span>
-                    </div>
-                    <span className="text-lg font-bold text-slate-900">₹12,999/mo</span>
-                  </div>
-                  <div className="pt-2 border-t border-slate-100 space-y-1.5 text-slate-600">
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>15,000 monthly credits included</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>5 Client Workspaces</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>10 Indian Pincodes</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>6-hour frequency & white-label reports</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleOpenBuy()}
-                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 font-semibold text-slate-800 rounded transition-colors"
-                  >
-                    Select Agency
-                  </button>
-                </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -578,6 +539,7 @@ export default function BillingPage() {
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
+        catalog={checkoutCatalog}
         preselectedPackId={selectedPackId}
         onSuccess={() => loadData()}
       />

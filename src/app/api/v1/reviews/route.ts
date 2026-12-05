@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { extractReviewThemes } from '@/lib/reviews/themes';
+import { listMeta, parseListQuery } from '@/lib/http/list-query';
 
 function parseImagesJson(raw: string | null | undefined): string[] {
   if (!raw) return [];
@@ -32,7 +33,9 @@ export async function GET(req: NextRequest) {
       where.sentimentTag = sentiment.toUpperCase();
     }
 
-    const [reviews, themeSourceReviews, stats, sentimentStats] = await Promise.all([
+    const { limit, offset, page } = parseListQuery(searchParams);
+    const requestId = crypto.randomUUID();
+    const [reviews, total, themeSourceReviews, stats, sentimentStats] = await Promise.all([
       prisma.customerReview.findMany({
         where,
         include: {
@@ -46,8 +49,10 @@ export async function GET(req: NextRequest) {
           },
         },
         orderBy: { reviewDate: 'desc' },
-        take: 100,
+        skip: offset,
+        take: limit,
       }),
+      prisma.customerReview.count({ where }),
       prisma.customerReview.findMany({
         where: baseWhere,
         select: {
@@ -83,7 +88,7 @@ export async function GET(req: NextRequest) {
         sentimentStats,
         themes,
       },
-      meta: { requestId: crypto.randomUUID() },
+      meta: listMeta({ total, limit, offset, page, requestId }),
     });
   } catch (error: any) {
     return NextResponse.json({ error: { message: error.message } }, { status: 500 });

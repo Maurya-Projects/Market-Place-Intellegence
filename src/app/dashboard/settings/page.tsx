@@ -9,6 +9,7 @@ import { Settings, MapPin, Plus, Trash2, CheckCircle, ShieldCheck, Users, Edit2,
 
 export default function SettingsPage() {
   const [workspace, setWorkspace] = useState<any>(null);
+  const [allWorkspaces, setAllWorkspaces] = useState<any[]>([]);
   const [pincodes, setPincodes] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -24,6 +25,11 @@ export default function SettingsPage() {
   const [isDefault, setIsDefault] = useState<boolean>(false);
   const [pinError, setPinError] = useState<string | null>(null);
 
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<string>('');
+  const [deleting, setDeleting] = useState<boolean>(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const loadData = async () => {
     try {
       setLoading(true);
@@ -31,6 +37,7 @@ export default function SettingsPage() {
       const [wJson, pJson] = await Promise.all([wRes.json(), pRes.json()]);
 
       setWorkspace(wJson.data?.workspace);
+      setAllWorkspaces(wJson.data?.allWorkspaces || []);
       setWsNameInput(wJson.data?.workspace?.name || '');
       setPincodes(pJson.data || []);
     } catch (e) {
@@ -104,6 +111,42 @@ export default function SettingsPage() {
       loadData();
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const ownedWorkspaces = allWorkspaces.filter((ws) => ws.role === 'owner');
+
+  const openDeleteWorkspace = (ws: { id: string; name: string }) => {
+    setDeleteTarget({ id: ws.id, name: ws.name });
+    setDeleteConfirm('');
+    setDeleteError(null);
+  };
+
+  const handleDeleteWorkspace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!deleteTarget) return;
+    if (deleteConfirm !== deleteTarget.name) {
+      setDeleteError('Type the workspace name exactly to confirm.');
+      return;
+    }
+
+    try {
+      setDeleting(true);
+      setDeleteError(null);
+      const res = await fetch(`/api/v1/workspaces/${deleteTarget.id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || 'Failed to delete workspace');
+
+      setDeleteTarget(null);
+      if (!json.data?.remainingWorkspaceId) {
+        window.location.href = '/login';
+        return;
+      }
+      window.location.reload();
+    } catch (err: any) {
+      setDeleteError(err.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -266,6 +309,37 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+
+        {ownedWorkspaces.length > 0 && (
+          <div className="bg-white rounded-lg border border-rose-200 shadow-xs p-5 space-y-4">
+            <div className="border-b border-rose-100 pb-3">
+              <h3 className="text-sm font-bold text-rose-800">Delete workspace</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Permanently removes products, scrapes, wallet, and team data. Only owners can do this.
+              </p>
+            </div>
+            <div className="divide-y divide-slate-100 text-xs">
+              {ownedWorkspaces.map((ws) => (
+                <div key={ws.id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 truncate">{ws.name}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      {ws.id === workspace?.id ? 'Current workspace · Owner' : 'Owner'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openDeleteWorkspace(ws)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-rose-300 text-rose-700 hover:bg-rose-50 rounded font-semibold shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add Pincode Modal */}
@@ -332,6 +406,52 @@ export default function SettingsPage() {
               className="px-4 py-2 bg-[#0052CC] hover:bg-[#0747A6] text-white rounded font-semibold"
             >
               Add Pincode
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={!!deleteTarget}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        title="Delete workspace"
+        description="This cannot be undone. Catalog, scrapes, wallet, and team access for this workspace are removed."
+        maxWidth="md"
+      >
+        <form onSubmit={handleDeleteWorkspace} className="space-y-4 text-xs">
+          {deleteError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded text-rose-700">
+              {deleteError}
+            </div>
+          )}
+          <p className="text-slate-600">
+            Type <span className="font-semibold text-slate-900">{deleteTarget?.name}</span> to confirm.
+          </p>
+          <input
+            type="text"
+            value={deleteConfirm}
+            onChange={(e) => setDeleteConfirm(e.target.value)}
+            autoComplete="off"
+            className="w-full p-2 border border-slate-300 rounded focus:border-rose-500 focus:outline-none"
+            placeholder="Workspace name"
+          />
+          <div className="pt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleting}
+              className="px-4 py-2 border border-slate-300 rounded font-semibold text-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={deleting || deleteConfirm !== deleteTarget?.name}
+              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded font-semibold"
+            >
+              {deleting ? 'Deleting…' : 'Delete workspace'}
             </button>
           </div>
         </form>

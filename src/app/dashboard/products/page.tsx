@@ -306,10 +306,10 @@ export default function ProductsPage() {
     <AppShell>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mp-page-header">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">Product Catalog</h1>
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="mp-page-title">Product Catalog</h1>
               {userRole === 'viewer' && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                   Reviewer Mode (Read-Only)
@@ -320,7 +320,7 @@ export default function ProductsPage() {
               Add our products and map competitors to monitor prices, stock, and ratings across India.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="mp-page-actions">
             <button
               onClick={() => setIsImportOpen(true)}
               disabled={userRole === 'viewer'}

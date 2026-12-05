@@ -50,9 +50,13 @@ export async function executeScrapeJobAsync(jobId: string) {
   let totalCreditsSettled = 0;
 
   let selectedAttributes: Record<string, boolean> | undefined;
+  let stoppedEarly = false;
   if (job.selectedAttributesJson) {
     try {
-      selectedAttributes = JSON.parse(job.selectedAttributesJson);
+      const parsed = JSON.parse(job.selectedAttributesJson) as Record<string, boolean>;
+      stoppedEarly = parsed.__stoppedEarly === true;
+      delete parsed.__stoppedEarly;
+      selectedAttributes = parsed;
     } catch {
       selectedAttributes = undefined;
     }
@@ -220,7 +224,13 @@ export async function executeScrapeJobAsync(jobId: string) {
   });
 
   const finalStatus =
-    failureCount === 0 ? 'completed' : successCount > 0 ? 'partial' : 'failed';
+    failureCount === 0
+      ? stoppedEarly
+        ? 'partial'
+        : 'completed'
+      : successCount > 0 || stoppedEarly
+        ? 'partial'
+        : 'failed';
 
   await prisma.scrapeJob.update({
     where: { id: job.id },
