@@ -1,17 +1,23 @@
 // Edge-safe (jose only): imported by both route handlers and middleware.ts.
 import { SignJWT, jwtVerify } from 'jose';
 
-function resolveJwtSecret(): Uint8Array {
+let cachedJwtSecret: Uint8Array | null = null;
+
+/** Resolve on first use so `next build` can import routes without env present. */
+function getJwtSecret(): Uint8Array {
+  if (cachedJwtSecret) return cachedJwtSecret;
   const fromEnv = process.env.JWT_SECRET?.trim();
-  if (fromEnv) return new TextEncoder().encode(fromEnv);
+  if (fromEnv) {
+    cachedJwtSecret = new TextEncoder().encode(fromEnv);
+    return cachedJwtSecret;
+  }
   if (process.env.NODE_ENV === 'production') {
     throw new Error('JWT_SECRET must be set in production');
   }
   // Local-only fallback so `next dev` works before .env is filled in.
-  return new TextEncoder().encode('marketpulse-dev-only-jwt-secret');
+  cachedJwtSecret = new TextEncoder().encode('marketpulse-dev-only-jwt-secret');
+  return cachedJwtSecret;
 }
-
-const JWT_SECRET = resolveJwtSecret();
 
 export const TOKEN_COOKIE_NAME = 'marketpulse_session';
 export const REFRESH_COOKIE_NAME = 'marketpulse_refresh';
@@ -34,12 +40,12 @@ function sign(payload: SessionPayload, tokenType: TokenType, ttlSeconds: number)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(`${ttlSeconds}s`)
-    .sign(JWT_SECRET);
+    .sign(getJwtSecret());
 }
 
 async function verify(token: string, expected: TokenType): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, getJwtSecret());
     if (payload.tokenType !== expected) return null;
     return {
       userId: payload.userId as string,
@@ -80,12 +86,12 @@ export function createGooglePendingToken(identity: GooglePendingIdentity): Promi
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(`${GOOGLE_PENDING_TTL_SECONDS}s`)
-    .sign(JWT_SECRET);
+    .sign(getJwtSecret());
 }
 
 export async function verifyGooglePendingToken(token: string): Promise<GooglePendingIdentity | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, getJwtSecret());
     if (payload.tokenType !== 'google_pending') return null;
     if (typeof payload.sub !== 'string' || !payload.sub) return null;
     if (typeof payload.email !== 'string' || !payload.email) return null;
