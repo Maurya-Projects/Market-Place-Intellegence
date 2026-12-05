@@ -1,25 +1,29 @@
 # prompt.md: Master Task Router for MarketPulse AI
 
+**Loaded by [`instruction.md`](instruction.md) at activation stage 6.**  
+Prefer calling the entry file, not this one alone.
+
 ## How to use
 
 Start any new Cursor chat with one line:
 
 ```text
-Read prompt.md and run it for this task: <describe the bug, feature, question, or review in plain words>
+Read instruction.md and run it for this task: <describe the bug, feature, question, or review in plain words>
 ```
 
 Optional: force a template with `Mode: bug`, `Mode: feature`, `Mode: phase`, `Mode: ui`, `Mode: risky`, `Mode: review`, `Mode: audit`, `Mode: question`, `Mode: ship`.
 
-The agent reads this file, picks one template from Step 3, says which one it chose, and executes it.
+The agent enters via `instruction.md`, reaches this file in the activation chain, picks one template from Step 3, says which one it chose, and executes it.
 
 ---
 
 ## Step 0: Boot (every task, before any work)
 
-1. Read `WORKFLOW.md`, `instruction.md`, `execution.md`, and `AGENTS.md`.
-2. Load `.cursor/skills/using-superpowers/SKILL.md` (Superpowers), `.cursor/skills/karpathy-guidelines/SKILL.md`, and `.cursor/skills/ponytail/SKILL.md`. Ponytail runs at `full` unless the task says `lite`, `ultra`, or `off`. Superpowers decides the process; Ponytail and Karpathy cap the size of the change. On conflict: user instruction > repo rules > Superpowers > Ponytail/Karpathy.
-3. If the task names a slash command (`/gsd-*`, `/ponytail-*`, `/superpowers`, or `superpowers:<name>`), load that skill's `SKILL.md` and follow it. Skip Step 1.
-4. First line of the reply: `Template: <letter + name>. Why: <one line>.`
+1. Confirm the turn entered via [`instruction.md`](instruction.md) and its activation chain (stages 0–5 already done, or run them now).
+2. Companions already in the chain: `AGENTS.md`, `CONTEXT.md`, `WORKFLOW.md`, `execution.md`.
+3. Default stack already required by `instruction.md` stage 3: `.cursor/skills/using-superpowers/SKILL.md`, `.cursor/skills/karpathy-guidelines/SKILL.md`, `.cursor/skills/ponytail/SKILL.md` at `full` unless the task says `lite`, `ultra`, or `off`. On conflict: user instruction > `instruction.md` stitch > Superpowers > Ponytail/Karpathy.
+4. If the task names a slash command (`/gsd-*`, `/ponytail-*`, `/superpowers`, or `superpowers:<name>`), keep stages 0–3, then load that skill's `SKILL.md` and follow it.
+5. First line of the reply: `Template: <letter + name>. Why: <one line>.`
 
 ## Step 1: Pick exactly one template
 

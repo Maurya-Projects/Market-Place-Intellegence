@@ -1,20 +1,24 @@
 # Skill Execution Guide
 
-How to use the four installed skill packs **in their own way**.  
-Always pair with **`WORKFLOW.md`** (master) and **`instruction.md`**.
+How to use the installed skill packs **in their own way**.  
+**Loaded by [`instruction.md`](instruction.md) at activation stage 5.**  
+Entry is always `instruction.md`; this file is the router table inside that chain (with `WORKFLOW.md` + `prompt.md`).
 
 Skill files live at: `.cursor/skills/<name>/SKILL.md` (junction → `.agents/skills/`).
+
+Also installed: **ICM Architect** (`icm-architect`) for system-map / workspace structure work — activated from `instruction.md` stage 9 when relevant.
 
 ---
 
 ## Default stack (every coding command)
 
-Unless the user overrides, run this stack on **every** coding request:
+Unless the user overrides, run this stack on **every** coding request (same as `instruction.md` stage 3):
 
-1. **Karpathy** — assume / clarify / simplify / surgical / verify  
-2. **Ponytail `full`** — smallest complete change; name skips + risks at the end  
-3. **Superpowers** — `using-superpowers` first, then the matching process skill (see §Superpowers)
+1. **Superpowers** — `using-superpowers` first, then the matching process skill (see §Superpowers)
+2. **Karpathy** — assume / clarify / simplify / surgical / verify  
+3. **Ponytail `full`** — smallest complete change; name skips + risks at the end  
 4. **GSD** — only when the work is a phase, milestone, ship, onboard, or named `/gsd-*` flow
+5. **map/** + **icm-architect** — domain orientation / structure when the task needs them
 
 ---
 
@@ -111,7 +115,7 @@ Unless the user overrides, run this stack on **every** coding request:
 
 ### Composition with the other packs
 
-- **Precedence:** user instruction > repo rules (`WORKFLOW.md` etc.) > Superpowers (process) > Karpathy/Ponytail (size of change).
+- **Precedence:** user instruction > `instruction.md` stitch (`WORKFLOW.md` / `execution.md` / `prompt.md` / `map/`) > Superpowers (process) > Karpathy/Ponytail (size of change).
 - **Size:** plans and tests contain only what the request needs. Ponytail/Karpathy cap scope; Superpowers does not license extra files or abstractions.
 - **Planning owner:** under a `gsd-*` flow GSD owns plans (`.planning/`); skip `writing-plans` / `executing-plans` for that task. Outside GSD, Superpowers owns plans (`docs/superpowers/`).
 - **TDD exemption:** pure copy/styling edits (e.g. a Tailwind class) need no new test, per Ponytail.

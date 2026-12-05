@@ -46,3 +46,10 @@ prisma/*.db-journal
 
 # Environment file
 .env
+
+# local skill/reference clones
+.tmp-icm-architect/
+.tmp-mcpfs/
+
+# never commit local secret dumps
+test.md

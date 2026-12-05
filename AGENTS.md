@@ -1,13 +1,39 @@
-# Agent entrypoint
+# MarketPulse AI
 
-Before any work in this repository:
+Next.js marketplace intelligence app (scrape → price matrix → credits).  
+**Agent entry point:** [instruction.md](instruction.md) — call that file; it activates every other stage.
 
-1. Read and follow **`WORKFLOW.md`** (master workflow + prompts)
-2. Follow **`instruction.md`** (authority order)
-3. Route skills with **`execution.md`**
-4. Obey always-on rules in **`.cursor/rules/`**
-5. Load procedures from **`.cursor/skills/<name>/SKILL.md`**
+## How to start any turn
 
-Installed packs: Ponytail, Andrej Karpathy Skills, Superpowers, GSD Core.
+```text
+Read instruction.md and run it for this task: <your task>
+```
 
-Default coding stack: `karpathy-guidelines` + `ponytail` (full) + `superpowers` (`using-superpowers` first, then the matching process skill: brainstorming, systematic-debugging, test-driven-development, writing-plans, verification-before-completion). Use `gsd-*` for phase/milestone/ship/onboard work.
+## Where things live
+
+| Path | What it holds |
+|---|---|
+| [instruction.md](instruction.md) | **Entry** — activation chain that stitches all docs + skills |
+| [CONTEXT.md](CONTEXT.md) | Workspace contract (factory vs product) |
+| [WORKFLOW.md](WORKFLOW.md) | Detailed runbooks + copy-paste prompts (loaded by entry) |
+| [execution.md](execution.md) | Skill-pack routing tables (loaded by entry) |
+| [prompt.md](prompt.md) | Template A–J picker (loaded by entry) |
+| [map/](map/) | System map: nouns, verbs, change-impact |
+| `.agents/skills/` / `.cursor/skills/` | Installed skills (`SKILL.md` each) |
+| `src/` | App code (Next.js) — source of truth |
+| `prisma/` | Schema + migrations |
+| `tests/` | Node test suite |
+| `scripts/` | Maintenance scripts |
+
+## Route by task (after entry chain)
+
+| If | Go to | Stop at |
+|---|---|---|
+| Any new chat / coding turn | [instruction.md](instruction.md) | end of its activation chain |
+| “what is X” / change impact | [map/AGENTS.md](map/AGENTS.md) | object card or `effects/` |
+| auth / billing / scraper / catalog / workspace | `map/objects/<cluster>/` | cited source file |
+| Named slash skill | entry stages 0–3, then that `SKILL.md` | skill’s own stop |
+
+## The one rule
+
+Call [instruction.md](instruction.md) first. Load only what the current chain stage names.

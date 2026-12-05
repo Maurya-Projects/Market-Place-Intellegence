@@ -1,5 +1,5 @@
 ---
-description: Always follow WORKFLOW.md + instruction.md + execution.md and route Ponytail, Karpathy, Superpowers, and GSD skills on every command
+description: Always enter via instruction.md; it stitches WORKFLOW, execution, prompt, map, and all skill packs
 alwaysApply: true
 ---
 
@@ -7,13 +7,14 @@ alwaysApply: true
 
 On **every** user message in this repo:
 
-1. Follow **`WORKFLOW.md`** first (boot checklist + task workflow + prompts).
-2. Follow **`instruction.md`** and **`execution.md`**.
+1. **Enter via `instruction.md`** — run its activation chain (stages 0–12). If the user did not name it, still follow that chain as the project entry.
+2. The chain loads, in order: `AGENTS.md` → `CONTEXT.md` → default skills → `WORKFLOW.md` → `execution.md` → `prompt.md` → process skill → `map/` (when code) → execute → verify → close.
 3. Skills live under `.cursor/skills/` (same as `.agents/skills/`). Load the matching `SKILL.md` before acting.
-4. Default stack for coding work:
-   - **Karpathy** (`karpathy-guidelines`) — think, simplify, surgical, verify
-   - **Ponytail** (`ponytail`, level `full`) — smallest complete change; end with skips + risks
-   - **Superpowers** (`using-superpowers` first, then `brainstorming` / `systematic-debugging` / `writing-plans` / `test-driven-development` / `verification-before-completion` / review skills) — process before action; Ponytail/Karpathy cap the size of the change
-   - **GSD** (`gsd-*`) — when the user wants phases, milestones, onboard, ship, or names `/gsd-*`
-5. Do not invent workflows that contradict a loaded skill’s `SKILL.md` or `WORKFLOW.md`.
+4. Default stack (activation stage 3):
+   - **Superpowers** (`using-superpowers` first, then `brainstorming` / `systematic-debugging` / `writing-plans` / `test-driven-development` / `verification-before-completion` / review skills)
+   - **Karpathy** (`karpathy-guidelines`)
+   - **Ponytail** (`ponytail`, level `full`) — end with skips + risks
+   - **GSD** (`gsd-*`) — phases, milestones, onboard, ship, or named `/gsd-*`
+   - **ICM** (`icm-architect`) — when mapping or restructuring agent workspace
+5. Do not invent workflows that contradict `instruction.md` or a loaded skill’s `SKILL.md`.
 6. If a needed skill folder is missing, tell the user to run `pnpm skills:install` and stop guessing.

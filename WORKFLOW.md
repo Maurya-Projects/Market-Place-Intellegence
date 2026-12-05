@@ -1,16 +1,19 @@
 # MarketPulse AI — Master Agent Workflow
 
-**This file is the single entrypoint for every Cursor agent turn.**  
-Follow it every time. Do not skip steps.
+**Entry point is [`instruction.md`](instruction.md).**  
+This file is the **runbook** loaded at activation stage 4. Do not start here unless `instruction.md` already sent you.
 
-Related files (all mandatory when referenced below):
+Related files (stitched by `instruction.md`):
 
 | File | Role |
 |------|------|
-| `WORKFLOW.md` | This master workflow + copy-paste prompts |
-| `instruction.md` | What to follow and order of authority |
+| `instruction.md` | **Call this** — activation chain for all docs + skills |
+| `WORKFLOW.md` | This runbook + copy-paste prompts |
 | `execution.md` | Skill routing tables (Ponytail / Karpathy / Superpowers / GSD) |
-| `AGENTS.md` | Short agent boot pointer |
+| `prompt.md` | Template A–J picker |
+| `AGENTS.md` | Short catalog |
+| `CONTEXT.md` | Workspace contract |
+| `map/` | System map (domain orientation) |
 | `.cursor/rules/project-skills-routing.mdc` | Always-on Cursor rule |
 | `.cursor/rules/karpathy-guidelines.mdc` | Always-on Karpathy rule |
 | `.cursor/skills/<name>/SKILL.md` | Canonical skill procedures |
@@ -20,17 +23,23 @@ Related files (all mandatory when referenced below):
 
 ## 0. Boot checklist (every turn, every command)
 
+**Prefer:** user called `instruction.md` and you are already inside its activation chain. Then this section is the runbook detail for stage 4+.
+
+If you landed here first, **redirect:** open [`instruction.md`](instruction.md) and run its full activation chain (stages 0–12), using this file when the chain says so.
+
 Before writing code or answering a task:
 
-1. Confirm you will follow **`instruction.md`** + **`execution.md`** + **this `WORKFLOW.md`**.
-2. Apply default stack:
+1. Confirm the turn entered via **`instruction.md`** (or you have now switched to it).
+2. Confirm companions for this stage: **`execution.md`** + **this `WORKFLOW.md`** + **`prompt.md`**.
+3. Default stack (also stage 3 of `instruction.md`):
    - **Karpathy** → `.cursor/skills/karpathy-guidelines/SKILL.md`
    - **Ponytail `full`** → `.cursor/skills/ponytail/SKILL.md`
    - **Superpowers** → `.cursor/skills/using-superpowers/SKILL.md` first, then the matching process skill(s) (see `execution.md` §Superpowers)
    - **GSD** only if the request maps to a `gsd-*` flow (see `execution.md`)
-3. Route the user intent with `execution.md` → load the matching `.cursor/skills/<name>/SKILL.md` → follow it exactly.
-4. Prefer the **smallest complete change**. No speculative features, deps, or drive-by refactors.
-5. End coding replies with **1–2 lines**: what you skipped / did not check, and any risk.
+   - **`map/`** when the task touches domain code; **`icm-architect`** when restructuring agent workspace
+4. Route the user intent with `execution.md` → load the matching `.cursor/skills/<name>/SKILL.md` → follow it exactly.
+5. Prefer the **smallest complete change**. No speculative features, deps, or drive-by refactors.
+6. End coding replies with **1–2 lines**: what you skipped / did not check, and any risk.
 
 If a required skill folder is missing → tell the user to run `pnpm skills:install` and stop guessing.
 
@@ -146,109 +155,76 @@ Paste one of these into Cursor chat. They force this workflow + skills.
 ### 3.1 Bug fix — full prompt (recommended)
 
 ```text
-Follow WORKFLOW.md, instruction.md, and execution.md.
-Use karpathy-guidelines + ponytail full + superpowers (using-superpowers, systematic-debugging, test-driven-development, verification-before-completion).
-
+Read instruction.md and run it for this task:
 Bug: <what breaks>
 Where: <file / page / API if known>
 Repro: <steps>
 Expected: <what should happen>
 Actual: <what happens>
-
-Find the root cause first, then fix it with the smallest complete change.
-Write a failing test/repro first, then make it pass.
-Do not refactor unrelated code.
-End with what you skipped and any risk.
+Mode: bug
 ```
 
 ### 3.2 Bug fix — short prompt
 
 ```text
-/ponytail
-Follow WORKFLOW.md + instruction.md + execution.md (karpathy-guidelines + superpowers systematic-debugging).
-Fix this bug surgically: <describe bug + repro>.
-Smallest complete fix only. Verify before claiming done.
+Read instruction.md and run it for this task: Fix surgically — <bug + repro>. Mode: bug
 ```
 
 ### 3.3 After a fix — review
 
 ```text
-/ponytail-review
-Follow WORKFLOW.md + execution.md (+ superpowers requesting-code-review).
-Review the bugfix I just made. Check callers, security, missing tests, and bloat.
+Read instruction.md and run it for this task: Review the fix I just made. Mode: review
 ```
 
 ### 3.4 Bigger / multi-step bug
 
 ```text
-Follow WORKFLOW.md, instruction.md, and execution.md.
-Use karpathy-guidelines + ponytail full + superpowers (systematic-debugging, writing-plans) + gsd-quick.
-Bug: <describe>. Plan → fix → verify. Smallest change only.
+Read instruction.md and run it for this task: <bug>. Plan → fix → verify. Mode: bug
 ```
 
 ### 3.5 New feature (small)
 
 ```text
-Follow WORKFLOW.md, instruction.md, and execution.md.
-Use karpathy-guidelines + ponytail full + superpowers (brainstorming, test-driven-development, verification-before-completion).
-Feature: <what to build>.
-Smallest complete implementation. No extra abstractions. Verify when done.
-End with skips + risks.
+Read instruction.md and run it for this task: <feature>. Mode: feature
 ```
 
 ### 3.6 Ambiguous request (force clarify first)
 
 ```text
-Follow WORKFLOW.md + karpathy-guidelines (Think Before Coding) + ponytail full + superpowers brainstorming.
-Task: <vague ask>.
-List assumptions and ask clarifying questions BEFORE coding. Then implement the smallest complete solution.
+Read instruction.md and run it for this task: <vague ask>. Clarify before coding.
 ```
 
 ### 3.7 Whole-repo audit
 
 ```text
-/ponytail-audit
-Follow WORKFLOW.md + execution.md + karpathy-guidelines.
-Audit this repo. Rank findings. Explain each in plain English. Do not change code unless I ask.
+Read instruction.md and run it for this task: Audit this repo (read-only). Mode: audit
 ```
 
 ### 3.8 GSD onboard existing project
 
 ```text
-Follow WORKFLOW.md, instruction.md, and execution.md.
-Run gsd-onboard for this existing codebase, then tell me the next GSD step.
-Keep Karpathy + Ponytail + Superpowers active for any code edits.
+Read instruction.md and run it for this task: Run gsd-onboard, then next GSD step. Mode: phase
 ```
 
 ### 3.9 GSD phase loop
 
 ```text
-Follow WORKFLOW.md + execution.md.
-Use GSD phase loop with Karpathy + ponytail full + superpowers (TDD, verification-before-completion) on code edits:
-/gsd-spec-phase <N>
-Then discuss → plan → execute → verify → ship for phase <N>.
+Read instruction.md and run it for this task: /gsd-spec-phase <N> then discuss → plan → execute → verify → ship. Mode: phase
 ```
 
 ### 3.10 Ship / PR
 
 ```text
-Follow WORKFLOW.md + execution.md.
-Use superpowers verification-before-completion, gsd-verify-work, then gsd-ship (or gsd-pr-branch) and finishing-a-development-branch for phase <N>.
-Do not ship without verification gates.
+Read instruction.md and run it for this task: Verify then ship phase <N> / open PR. Mode: ship
 ```
 
 ### 3.11 Universal activator (any task)
 
 ```text
-Activate project setup:
-1) Follow WORKFLOW.md (master)
-2) Follow instruction.md + execution.md
-3) Always-on: karpathy-guidelines + ponytail full + superpowers (using-superpowers first)
-4) Use matching gsd-* skill if this is phase/milestone/ship/onboard work
-5) Load .cursor/skills/<name>/SKILL.md before acting
-
-My task: <describe here>
+Read instruction.md and run it for this task: <describe here>
 ```
+
+That one line runs the full stitch (AGENTS → CONTEXT → default skills → WORKFLOW → execution → prompt → process skill → map → execute → verify).
 
 ---
 
@@ -256,17 +232,20 @@ My task: <describe here>
 
 ```
 ON every user message:
-  READ WORKFLOW.md §0 boot checklist
-  READ instruction.md priorities
-  ROUTE via execution.md
-  LOAD using-superpowers, then matched process skill(s) (brainstorming / systematic-debugging / writing-plans / TDD ...)
-  LOAD matched SKILL.md from .cursor/skills/
-  APPLY karpathy-guidelines
-  APPLY ponytail (full) for coding unless user said lite|ultra|off
-  IF gsd intent → LOAD matching gsd-* skill and follow its artifacts
-  IMPLEMENT smallest complete change
-  VERIFY via verification-before-completion (run checks, show evidence)
-  REPLY with result + skips + risks
+  ENTER instruction.md activation chain (stages 0–12)
+    0 enter instruction.md
+    1 READ AGENTS.md
+    2 READ CONTEXT.md
+    3 LOAD using-superpowers → karpathy-guidelines → ponytail full
+    4 READ WORKFLOW.md (this file) matching task-type section
+    5 ROUTE via execution.md
+    6 PICK prompt.md template A–J
+    7 LOAD matched process skill SKILL.md
+    8 OPEN map/ when code/schema touched
+    9 LOAD icm-architect when structure/map work
+   10 IMPLEMENT smallest complete change
+   11 VERIFY via verification-before-completion
+   12 REPLY with result + skips + risks
 ```
 
 ---
@@ -275,17 +254,20 @@ ON every user message:
 
 **Do**
 
-- Follow `WORKFLOW.md` → `instruction.md` → `execution.md` → skill `SKILL.md`
+- Enter via `instruction.md`, then follow the chain into this file → `execution.md` → skill `SKILL.md`
 - Ask when unclear (Karpathy)
 - Fix root cause once; update broken callers/tests
 - Keep diffs surgical
+- Use `map/effects/` before high-risk domain edits
 
 **Don’t**
 
+- Skip stages in `instruction.md`’s activation chain
 - Skip loading a matched skill
 - Over-engineer or add “while I’m here” changes
 - Claim skills are missing if they exist under `.cursor/skills/`
 - Mark GSD phase shipped without verification
+- Start from this file alone when the user can call `instruction.md`
 
 ---
 
@@ -293,6 +275,7 @@ ON every user message:
 
 | You say | Skills activated |
 |---------|------------------|
+| Read instruction.md … | Full activation chain (all packs as staged) |
 | fix bug / broken / error | `using-superpowers` + `systematic-debugging` + `test-driven-development` + `karpathy-guidelines` + `ponytail` |
 | build / add / change a feature | `using-superpowers` + `brainstorming` (+ `writing-plans` if multi-step) + `test-driven-development` + `karpathy-guidelines` + `ponytail` |
 | plan this | `writing-plans` (or `gsd-plan-phase` under GSD) |
@@ -311,11 +294,15 @@ ON every user message:
 | /gsd-plan-phase N | `gsd-plan-phase` |
 | /gsd-execute-phase N | `gsd-execute-phase` |
 | /gsd-ship N | `gsd-ship` |
-| Follow WORKFLOW.md | Full stack from this file (Karpathy + Ponytail + Superpowers, GSD when it maps) |
+| map / ICM / restructure agent docs | `icm-architect` + `map/` |
 
 ---
 
 ## 7. Session tip
 
 Start a **new Cursor chat** after changing rules/skills so always-on rules reload.  
-First message can be the **Universal activator** (§3.11) plus your task.
+First message:
+
+```text
+Read instruction.md and run it for this task: <your task>
+```
