@@ -174,19 +174,23 @@ export const WorkItems = wrap(WorkItemsIcon);
 export const Story = wrap(StoryIcon);
 export const Card = wrap(CardIcon);
 
-const SunIcon = (props: Record<string, unknown>) => (
+const SunIcon = ({ label = '', size, color }: IconProps) => (
   <IconNew
     name="SunIcon"
+    label={label}
+    size={size}
+    color={color}
     dangerouslySetGlyph={`<path fill="currentcolor" fill-rule="evenodd" d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0m3.5-6.25a.75.75 0 0 1 .75.75v1a.75.75 0 0 1-1.5 0v-1A.75.75 0 0 1 8 1.75m0 10.5a.75.75 0 0 1 .75.75v1a.75.75 0 0 1-1.5 0v-1a.75.75 0 0 1 .75-.75M1.75 8a.75.75 0 0 1 .75-.75h1a.75.75 0 0 1 0 1.5h-1A.75.75 0 0 1 1.75 8m10.5 0a.75.75 0 0 1 .75-.75h1a.75.75 0 0 1 0 1.5h-1a.75.75 0 0 1-.75-.75M3.22 3.22a.75.75 0 0 1 1.06 0l.71.71a.75.75 0 1 1-1.06 1.06l-.71-.71a.75.75 0 0 1 0-1.06m7.79 7.79a.75.75 0 0 1 1.06 0l.71.71a.75.75 0 1 1-1.06 1.06l-.71-.71a.75.75 0 0 1 0-1.06m.71-8.85a.75.75 0 0 1 0 1.06l-.71.71a.75.75 0 1 1-1.06-1.06l.71-.71a.75.75 0 0 1 1.06 0M4.28 10.66a.75.75 0 0 1 0 1.06l-.71.71a.75.75 0 1 1-1.06-1.06l.71-.71a.75.75 0 0 1 1.06 0" clip-rule="evenodd"/>`}
-    {...props}
   />
 );
 
-const MoonIcon = (props: Record<string, unknown>) => (
+const MoonIcon = ({ label = '', size, color }: IconProps) => (
   <IconNew
     name="MoonIcon"
+    label={label}
+    size={size}
+    color={color}
     dangerouslySetGlyph={`<path fill="currentcolor" d="M9.35 2.05a.75.75 0 0 1 .28 1.47 5.25 5.25 0 1 0 3.85 8.4.75.75 0 0 1 1.32.7A6.75 6.75 0 1 1 9.35 2.05z"/>`}
-    {...props}
   />
 );
 
