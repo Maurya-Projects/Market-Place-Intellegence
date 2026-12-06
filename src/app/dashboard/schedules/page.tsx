@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge, DataTable, Modal } from '@/components/ui';
+import { Badge, DataTable, Modal, Tooltip } from '@/components/ui';
 import {
   Calendar,
   Plus,
@@ -531,35 +531,38 @@ export default function SchedulesPage() {
                     key: `actions-${s.id}`,
                     content: (
                       <div className="flex items-center gap-1.5">
+                        <Tooltip content="Run schedule immediately">
                         <button
                           type="button"
                           onClick={() => handleRunNow(s)}
                           disabled={!canMutate || isBusy}
-                          title="Run schedule immediately"
                           className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded disabled:opacity-40"
                         >
                           <Play className="w-3 h-3" />
                           <span>Run Now</span>
                         </button>
+                        </Tooltip>
+                        <Tooltip content={s.status === 'active' ? 'Pause schedule' : 'Resume schedule'}>
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(s)}
                           disabled={!canMutate || isBusy}
-                          title={s.status === 'active' ? 'Pause schedule' : 'Resume schedule'}
                           className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 rounded disabled:opacity-40"
                         >
                           {s.status === 'active' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                           <span>{s.status === 'active' ? 'Pause' : 'Resume'}</span>
                         </button>
+                        </Tooltip>
+                        <Tooltip content="Delete schedule">
                         <button
                           type="button"
                           onClick={() => handleDelete(s)}
                           disabled={!canMutate || isBusy}
-                          title="Delete schedule"
                           className="p-1.5 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 disabled:opacity-40"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
+                        </Tooltip>
                       </div>
                     ),
                   },

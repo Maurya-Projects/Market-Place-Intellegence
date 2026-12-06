@@ -1,9 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
+import { PublicThemeCorner } from '@/components/theme/ThemeToggle';
 
 export default function AcceptableUsePage() {
   return (
     <div className="min-h-screen bg-[#F4F5F7] py-12 px-6 font-sans">
+      <PublicThemeCorner />
       <div className="max-w-3xl mx-auto bg-white p-8 rounded-xl border border-slate-200 shadow-xs space-y-6 text-xs text-slate-700 leading-relaxed">
         <Link href="/" className="text-[#0052CC] font-semibold hover:underline">
           &larr; Back to MarketPulse AI

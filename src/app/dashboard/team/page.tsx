@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge, Modal, Select } from '@/components/ui';
+import { Badge, Modal, Select, Tooltip } from '@/components/ui';
 import { CheckoutModal } from '@/components/billing/CheckoutModal';
 import {
   Users,
@@ -400,13 +400,14 @@ export default function TeamManagementPage() {
                                 />
 
                                 {!m.isCurrentUser && (
+                                  <Tooltip content="Remove from workspace">
                                   <button
                                     onClick={() => handleRemoveMember(m.id, m.email)}
-                                    title="Remove from workspace"
                                     className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
+                                  </Tooltip>
                                 )}
                               </div>
                             )}

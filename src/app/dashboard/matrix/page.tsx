@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge, ListPager, Select } from '@/components/ui';
+import { Badge, ListPager, Select, Tooltip } from '@/components/ui';
 import { SkuIntelligenceView } from '@/components/dashboard/SkuIntelligenceView';
 import {
   TrendingUp,
@@ -156,30 +156,34 @@ function PriceMatrixContent() {
             </p>
           </div>
           <div className="mp-page-actions">
-            <button
-              type="button"
-              onClick={() => handleExport('csv')}
-              disabled={exporting}
-              title={exporting ? 'Exporting...' : 'Export CSV'}
-              className="mp-btn-ghost border border-[var(--mp-border)] bg-white"
-            >
-              <Download className="w-3.5 h-3.5 text-slate-500" />
-              <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleExport('xlsx')}
-              disabled={exporting}
-              title="Export XLSX"
-              className="mp-btn-ghost border border-[var(--mp-border)] bg-white"
-            >
-              <Download className="w-3.5 h-3.5 text-slate-500" />
-              <span>Export XLSX</span>
-            </button>
-            <Link href="/dashboard/fetch" title="Run Scrape" className="mp-btn-primary">
-              <Play className="w-3.5 h-3.5" />
-              <span>Run Scrape</span>
-            </Link>
+            <Tooltip content={exporting ? 'Exporting...' : 'Export CSV'}>
+              <button
+                type="button"
+                onClick={() => handleExport('csv')}
+                disabled={exporting}
+                className="mp-btn-ghost border border-[var(--mp-border)] bg-white"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
+              </button>
+            </Tooltip>
+            <Tooltip content="Export XLSX">
+              <button
+                type="button"
+                onClick={() => handleExport('xlsx')}
+                disabled={exporting}
+                className="mp-btn-ghost border border-[var(--mp-border)] bg-white"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>Export XLSX</span>
+              </button>
+            </Tooltip>
+            <Tooltip content="Run Scrape">
+              <Link href="/dashboard/fetch" className="mp-btn-primary">
+                <Play className="w-3.5 h-3.5" />
+                <span>Run Scrape</span>
+              </Link>
+            </Tooltip>
           </div>
         </div>
 

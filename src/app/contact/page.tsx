@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { Select } from '@/components/ui';
 import {
   Mail,
@@ -80,6 +81,7 @@ export default function ContactPage() {
         </nav>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <Link
             href="/login"
             className="text-xs font-semibold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded transition-colors"

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import {
   TrendingUp,
   ShieldCheck,
@@ -53,7 +54,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen text-[var(--mp-ink)] flex flex-col">
-      <div className="bg-[var(--mp-brand-hover)] text-white text-[12px] py-2 px-4 text-center font-medium">
+      <div className="bg-[var(--mp-brand-fill)] text-white text-[12px] py-2 px-4 text-center font-medium">
         UPI top-ups live — monitor 50 ASINs from ₹99 with CSV export.{' '}
         <a href="#pricing" className="underline underline-offset-2 font-semibold hover:text-white/90">
           View packs
@@ -72,6 +73,7 @@ export default function LandingPage() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <Link href="/login" className="mp-btn-ghost">
             Log in
           </Link>

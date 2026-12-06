@@ -7,10 +7,11 @@ import { AlertCircle, Lock, Mail, ArrowRight, Eye, EyeOff } from '@/components/u
 import { EmailDivider, GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { googleAuthErrorMessage } from '@/lib/google-auth-errors';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { PublicThemeCorner } from '@/components/theme/ThemeToggle';
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#F4F5F7]" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-[var(--mp-bg)]" />}>
       <LoginForm />
     </Suspense>
   );
@@ -52,7 +53,9 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F4F5F7] grid content-center py-8 sm:px-6 lg:px-8 font-sans">
+    <>
+      <PublicThemeCorner />
+      <div className="min-h-dvh bg-[var(--mp-bg)] grid content-center py-8 sm:px-6 lg:px-8 font-sans">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <div className="flex justify-center mb-4">
           <BrandLogo size="lg" href="/" />
@@ -137,6 +140,7 @@ function LoginForm() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

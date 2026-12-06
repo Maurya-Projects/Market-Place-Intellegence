@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { Tooltip } from '@/components/ui';
 import { Settings, MapPin, Plus, Trash2, CheckCircle, ShieldCheck, Users, Edit2, ArrowRight } from '@/components/ui/icons';
 
 export default function SettingsPage() {
@@ -198,13 +199,14 @@ export default function SettingsPage() {
               ) : (
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-slate-900">{workspace?.name || 'My Organization'}</span>
+                  <Tooltip content="Edit workspace name">
                   <button
                     onClick={() => setIsEditingName(true)}
                     className="text-slate-400 hover:text-[#0052CC] p-0.5 rounded transition-colors"
-                    title="Edit Workspace Name"
                   >
                     <Edit2 className="w-3 h-3" />
                   </button>
+                  </Tooltip>
                 </div>
               )}
             </div>
@@ -273,13 +275,14 @@ export default function SettingsPage() {
 
                 <div className="flex items-center gap-3">
                   {!pin.isDefault && (
+                    <Tooltip content="Remove pincode">
                     <button
                       onClick={() => handleDeletePincode(pin.id)}
                       className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
-                      title="Remove pincode"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                    </Tooltip>
                   )}
                 </div>
               </div>

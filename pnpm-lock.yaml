@@ -44,6 +44,9 @@ importers:
       '@atlaskit/tokens':
         specifier: ^20.15.0
         version: 20.15.0(react@19.3.1)
+      '@atlaskit/tooltip':
+        specifier: ^24.4.8
+        version: 24.4.8(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@prisma/client':
         specifier: ^5.22.0
         version: 5.22.0(prisma@5.22.0)

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { Tooltip } from '@/components/ui';
 import {
   TrendingUp,
   Sparkles,
@@ -383,20 +384,22 @@ export function DynamicFeatureShowcase({
         </div>
 
         <div className="flex items-center gap-0.5 text-[var(--mp-ink-subtle)] shrink-0">
+          <Tooltip content="Previous feature">
           <button
             onClick={handlePrev}
             className="p-1 rounded-[var(--mp-radius)] hover:bg-[var(--mp-border-subtle)] hover:text-[var(--mp-ink)] transition-colors"
-            title="Previous Feature"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
+          </Tooltip>
+          <Tooltip content="Next feature">
           <button
             onClick={handleNext}
             className="p-1 rounded-[var(--mp-radius)] hover:bg-[var(--mp-border-subtle)] hover:text-[var(--mp-ink)] transition-colors"
-            title="Next Feature"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
+          </Tooltip>
         </div>
       </div>
 

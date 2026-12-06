@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge, DataTable } from '@/components/ui';
+import { Badge, DataTable, Tooltip } from '@/components/ui';
 import {
   Coins,
   Package,
@@ -156,16 +156,17 @@ export default function DashboardPage() {
               ))}
             </div>
 
+            <Tooltip content="Refresh workspace insights">
             <button
               type="button"
               onClick={loadData}
               disabled={loading}
               className="mp-btn-ghost border border-[var(--mp-border)] bg-white"
-              title="Refresh workspace insights"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
+            </Tooltip>
 
             <Link href="/dashboard/fetch" className="mp-btn-primary">
               <Play className="w-3.5 h-3.5" />
@@ -377,25 +378,31 @@ export default function DashboardPage() {
                       {posBarBase > 0 && (
                         <div className="h-2.5 w-full rounded-full overflow-hidden bg-slate-200 flex">
                           {pricePos && pricePos.winningCount > 0 && (
-                            <div
-                              className="bg-emerald-500 h-full"
+                            <Tooltip
+                              content={`Winning: ${pricePos.winningCount}`}
+                              className="h-full"
                               style={{ width: `${(pricePos.winningCount / posBarBase) * 100}%` }}
-                              title={`Winning: ${pricePos.winningCount}`}
-                            />
+                            >
+                              <div className="bg-emerald-500 h-full w-full" />
+                            </Tooltip>
                           )}
                           {pricePos && pricePos.parityCount > 0 && (
-                            <div
-                              className="bg-[#0052CC] h-full"
+                            <Tooltip
+                              content={`Parity (±2%): ${pricePos.parityCount}`}
+                              className="h-full"
                               style={{ width: `${(pricePos.parityCount / posBarBase) * 100}%` }}
-                              title={`Parity (±2%): ${pricePos.parityCount}`}
-                            />
+                            >
+                              <div className="bg-[#0052CC] h-full w-full" />
+                            </Tooltip>
                           )}
                           {pricePos && pricePos.undercutCount > 0 && (
-                            <div
-                              className="bg-rose-500 h-full"
+                            <Tooltip
+                              content={`Undercut: ${pricePos.undercutCount}`}
+                              className="h-full"
                               style={{ width: `${(pricePos.undercutCount / posBarBase) * 100}%` }}
-                              title={`Undercut: ${pricePos.undercutCount}`}
-                            />
+                            >
+                              <div className="bg-rose-500 h-full w-full" />
+                            </Tooltip>
                           )}
                         </div>
                       )}

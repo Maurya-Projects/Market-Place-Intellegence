@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/dashboard/AppShell';
-import { Badge, DataTable, Modal, Select } from '@/components/ui';
+import { Badge, DataTable, Modal, Select, Tooltip } from '@/components/ui';
 import {
   Package,
   Plus,
@@ -321,24 +321,26 @@ export default function ProductsPage() {
             </p>
           </div>
           <div className="mp-page-actions">
+            <Tooltip content={userRole === 'viewer' ? 'Reviewers have read-only access' : undefined}>
             <button
               onClick={() => setIsImportOpen(true)}
               disabled={userRole === 'viewer'}
-              title={userRole === 'viewer' ? 'Reviewers have read-only access' : undefined}
               className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold rounded border border-slate-200 shadow-xs transition-colors"
             >
               <Upload className="w-3.5 h-3.5 text-slate-500" />
               <span>Import CSV / XLSX</span>
             </button>
+            </Tooltip>
+            <Tooltip content={userRole === 'viewer' ? 'Reviewers have read-only access' : undefined}>
             <button
               onClick={() => setIsAddOpen(true)}
               disabled={userRole === 'viewer'}
-              title={userRole === 'viewer' ? 'Reviewers have read-only access' : undefined}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0052CC] hover:bg-[#0747A6] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold rounded shadow-xs transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Product</span>
             </button>
+            </Tooltip>
           </div>
         </div>
 
@@ -515,14 +517,15 @@ export default function ProductsPage() {
                           View →
                         </Link>
                         {userRole !== 'viewer' && (
+                          <Tooltip content="Archive product">
                           <button
                             onClick={() => handleDeleteProduct(p.id)}
                             disabled={deletingId === p.id}
-                            title="Archive product"
                             className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors disabled:opacity-40"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
+                          </Tooltip>
                         )}
                       </div>
                     ),
@@ -1013,14 +1016,15 @@ export default function ProductsPage() {
                       <span className="font-semibold text-slate-800">{m.competitorBrand || m.competitorProduct?.brand}</span>
                       <span className="text-slate-400 ml-1.5 font-mono text-[10px]">{m.competitorProduct?.identifier}</span>
                     </div>
+                    <Tooltip content="Remove mapping">
                     <button
                       onClick={() => handleDeleteMapping(m.id)}
                       disabled={deletingId === m.id}
-                      title="Remove mapping"
                       className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors disabled:opacity-40"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
+                    </Tooltip>
                   </div>
                 ))}
               </div>

@@ -32,6 +32,7 @@
     "@atlaskit/spinner": "^20.4.4",
     "@atlaskit/theme": "^28.2.6",
     "@atlaskit/tokens": "^20.15.0",
+    "@atlaskit/tooltip": "^24.4.8",
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^2.4.3",
     "clsx": "^2.1.1",

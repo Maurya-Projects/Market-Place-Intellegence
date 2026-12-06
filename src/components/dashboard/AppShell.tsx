@@ -30,7 +30,8 @@ import {
 } from '@/components/ui/icons';
 import { CheckoutModal } from '../billing/CheckoutModal';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { Modal, Menu, DropdownItem, DropdownItemGroup } from '@/components/ui';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { Modal, Menu, DropdownItem, DropdownItemGroup, Tooltip } from '@/components/ui';
 import { workspaceRoleLabel } from '@/lib/workspace-quota';
 import { installApiCache } from '@/lib/http/api-cache';
 
@@ -285,12 +286,12 @@ export function AppShell({ children }: AppShellProps) {
               placement="bottom-start"
               menuClassName="w-72 shadow-float"
               trigger={({ onClick, isOpen }) => (
+                <Tooltip content="Switch workspace">
                 <button
                   type="button"
                   onClick={onClick}
                   aria-expanded={isOpen}
                   aria-haspopup="menu"
-                  title="Switch workspace"
                   className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--mp-radius)] text-[13px] text-[var(--mp-ink)] hover:bg-[var(--mp-border-subtle)] transition-colors"
                 >
                   <Building2 className="w-3.5 h-3.5 text-[var(--mp-brand)]" />
@@ -302,6 +303,7 @@ export function AppShell({ children }: AppShellProps) {
                   </span>
                   <ChevronDown className="w-3 h-3 text-[var(--mp-ink-subtle)]" />
                 </button>
+                </Tooltip>
               )}
             >
               {workspaceSwitcherItems}
@@ -324,6 +326,7 @@ export function AppShell({ children }: AppShellProps) {
               Top up
             </button>
           </div>
+          <ThemeToggle />
 
           <Menu
             isOpen={profileMenuOpen}
