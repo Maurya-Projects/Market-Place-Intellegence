@@ -29,27 +29,25 @@
 
 html.dark {
   color-scheme: dark;
-  --mp-bg: #0b1220;
-  --mp-bg-elevated: #121a2b;
-  --mp-bg-hover: #182236;
-  --mp-ink: #e8eef9;
-  --mp-ink-muted: #9aa8c3;
-  --mp-ink-subtle: #7b8aa6;
-  --mp-border: #2a3650;
-  --mp-border-subtle: #1e2940;
+  --mp-bg: #000000;
+  --mp-bg-elevated: #141414;
+  --mp-bg-hover: #1c1c1c;
+  --mp-ink: #f2f2f2;
+  --mp-ink-muted: #a3a3a3;
+  --mp-ink-subtle: #737373;
+  --mp-border: #2a2a2a;
+  --mp-border-subtle: #1f1f1f;
   --mp-brand: #579dff;
   --mp-brand-hover: #85b8ff;
   --mp-brand-fill: #3d7eff;
   --mp-brand-fill-hover: #5b93ff;
   --mp-brand-soft: rgba(87, 157, 255, 0.16);
   --mp-brand-soft-border: rgba(87, 157, 255, 0.32);
-  --mp-shadow-float: 0 16px 40px rgba(2, 8, 20, 0.45), 0 0 0 1px rgba(87, 157, 255, 0.08);
-  --mp-glow:
-    radial-gradient(ellipse 70% 42% at 18% -8%, rgba(87, 157, 255, 0.22), transparent 58%),
-    radial-gradient(ellipse 55% 36% at 92% 8%, rgba(56, 189, 248, 0.1), transparent 52%);
-  --ak-scroll-track: #121a2b;
-  --ak-scroll-thumb: #3a4a66;
-  --ak-scroll-thumb-hover: #579dff;
+  --mp-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --mp-glow: none;
+  --ak-scroll-track: #000000;
+  --ak-scroll-thumb: #3a3a3a;
+  --ak-scroll-thumb-hover: #525252;
 }
 
 @layer base {
@@ -69,7 +67,8 @@ html.dark {
   }
 
   html.dark body {
-    background-image: var(--mp-glow), linear-gradient(180deg, #10192c 0%, var(--mp-bg) 38%);
+    background-image: none;
+    background-color: #000000;
   }
 
   h1,
